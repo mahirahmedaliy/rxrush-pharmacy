@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rx Rush Pharmacy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Nunito:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful-clinical game, a pharmacist's shift
+   IDEA: the dispensing counter seen from behind the bench
+   PICTURE: animated 2D counter scene with patients showing real signs
+   COLOUR/TYPE: deep pharmacy teal housing, warm paper cards, coral alerts; Silkscreen HUD, Nunito body, Caveat on scripts
+   LAYOUT: phone-first column: HUD, scene, dialogue + questions, action bar */
+:root{color-scheme:dark;--teal:#0b4442;--teal2:#0f5c58;--deep:#072d2c;--paper:#f7f2e7;--ink:#1d2423;--muted:#5d6b69;--coral:#ff5a4e;--gold:#ffc94a;--mint:#7fe0c4;--line:#d9d0bd}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--deep);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{max-width:560px;margin:0 auto;height:100svh;display:flex;flex-direction:column;background:var(--teal);position:relative;overflow:hidden}
+.hud{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--deep);color:#fff;font:400 12px Silkscreen,monospace}
+.hud .chip{background:#ffffff14;border-radius:8px;padding:5px 7px;white-space:nowrap}
+.hud .money{color:var(--gold)}
+.hud button.chip{color:#fff;min-height:30px}
+.prog{flex:1;display:flex;align-items:center;gap:6px}
+.prog .bar{flex:1;height:10px;background:#ffffff1f;border-radius:6px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--mint);transition:width .6s}
+.scene{position:relative;flex:none;height:min(40svh,310px);overflow:hidden;background:#cfe6e1}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+#world{transition:transform .5s ease;transform-origin:50% 40%}
+.zoom #world,.zoom #custLayerZ{transform:scale(1.9) translateY(9%)}
+#custLayerZ{transition:transform .5s ease;transform-origin:50% 40%}
+.bubble{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(90%,430px);background:#fff;border-radius:14px;padding:8px 12px;font-weight:700;font-size:15px;box-shadow:0 4px 0 #0002;opacity:0;transition:opacity .25s;pointer-events:none}
+.bubble.on{opacity:1}
+.bubble:after{content:"";position:absolute;bottom:-9px;left:50%;border:9px solid transparent;border-top-color:#fff;border-bottom:0;margin-left:-9px}
+.panel{flex:1;overflow-y:auto;padding:10px 12px 8px;background:var(--paper);border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:2}
+.who{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.who b{font-size:17px}
+.tag{font:700 11px Silkscreen,monospace;padding:4px 8px;border-radius:6px;background:var(--teal);color:#fff;white-space:nowrap}
+.tag.rx{background:var(--coral)}
+.tools{display:flex;gap:8px;margin:6px 0 8px;flex-wrap:wrap}
+.tool{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:800;min-height:44px;color:var(--ink)}
+.tool.hot{border-color:var(--coral);color:var(--coral)}
+.bag{background:#fff;border:2px dashed #b9a98a;border-radius:12px;padding:8px 10px;margin-bottom:10px}
+.bag h4{margin:0 0 4px;font:700 12px Silkscreen,monospace;color:var(--teal)}
+.bi{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #eee5d3;font-size:14px}
+.bi:first-of-type{border-top:0}
+.bi .sw{width:10px;height:28px;border-radius:3px;flex:none}
+.bi span{flex:1}
+.bi button{background:#f3ece0;border-radius:8px;min-width:36px;min-height:36px;font-weight:800;color:var(--muted)}
+.log{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.msg{padding:7px 11px;border-radius:12px;max-width:88%;font-size:15px}
+.msg.me{align-self:flex-end;background:var(--teal);color:#fff;border-bottom-right-radius:3px}
+.msg.pt{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
+.msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:13px;text-align:center}
+.qh{font:700 12px Silkscreen,monospace;color:var(--muted);margin:4px 0 6px}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.q{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left;font-weight:700;font-size:14px;min-height:44px;color:var(--ink)}
+.q.done{background:#e9f6f2;border-color:#bfe5d9;color:var(--muted)}
+.q.done:before{content:"✓ ";color:#1a8f6f}
+.bar2{display:flex;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);z-index:2}
+.big{flex:1;min-height:50px;border-radius:14px;font-weight:800;font-size:15px;color:#fff;background:var(--teal2);box-shadow:0 4px 0 var(--deep);padding:0 8px}
+.big.alt{background:#fff;color:var(--coral);border:2px solid var(--coral);box-shadow:0 4px 0 #e2c9c4}
+.big.go{background:var(--coral);box-shadow:0 4px 0 #a8332b}
+.big:disabled{opacity:.45;cursor:not-allowed}
+.big:active:not(:disabled){transform:translateY(3px)}
+.overlay{position:absolute;inset:0;z-index:10;background:#072d2ccc;display:none;align-items:flex-end;justify-content:center}
+.overlay.on{display:flex}
+.card{background:var(--paper);width:100%;max-height:94%;overflow-y:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .3s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.card h2{font:700 20px Silkscreen,monospace;margin:0 0 6px;color:var(--teal)}
+.x{float:right;background:#0000;font-size:26px;line-height:1;color:var(--muted);min-width:44px;min-height:44px;margin:-10px -10px 0 0}
+.obs li{margin:4px 0}
+/* shelf */
+.shelfcard{height:94%;display:flex;flex-direction:column;padding:0}
+.shead{padding:14px 16px 8px}
+.search{width:100%;font:16px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
+.cat{flex:none;background:#fff;border:2px solid var(--line);border-radius:20px;padding:6px 12px;font-weight:700;font-size:13px;min-height:36px;color:var(--ink)}
+.cat.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.slist{flex:1;overflow-y:auto;padding:4px 12px 20px;background:#efe6d3}
+.shelfrow h3{font:700 12px Silkscreen,monospace;color:var(--teal);margin:14px 4px 6px}
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;padding:8px 8px 12px;background:#fff;border-radius:6px;border-bottom:10px solid #b98d5e}
+.box{background:#fff;border:1px solid #ddd;border-radius:6px;padding:0 0 7px;text-align:left;box-shadow:2px 3px 0 #0000001a;overflow:hidden;min-height:118px;display:flex;flex-direction:column;color:var(--ink)}
+.box .st{height:14px;background:var(--c)}
+.box .nm{font-weight:800;font-size:12.5px;line-height:1.15;padding:5px 7px 0}
+.box .sg{font-size:12px;font-weight:800;color:#2a3433;padding:2px 7px 0;line-height:1.2}
+.box .fm{font-size:11px;color:var(--muted);padding:1px 7px 0;line-height:1.2}
+.box .bd{margin:auto 7px 0;align-self:flex-start;font:700 10px Silkscreen,monospace;padding:2px 5px;border-radius:4px;background:#e6f3ef;color:#14705a}
+.box .bd.r{background:#ffe3e0;color:#c8372c}
+.box .bd.c{background:#2d3a39;color:#fff}
+.detail{border-top:2px solid var(--line);padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--paper);display:none;max-height:58%;overflow-y:auto}
+.detail.on{display:block}
+.detail h4{margin:0;font-size:17px}
+.detail p{margin:5px 0;font-size:14px}
+.qty{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+.qty button{width:48px;height:48px;border-radius:12px;background:#fff;border:2px solid var(--line);font-size:24px;font-weight:800;color:var(--teal)}
+.qty b{font-size:22px;min-width:34px;text-align:center}
+.qty span{font-size:14px;color:var(--muted);flex:1}
+.row{display:flex;gap:8px;margin-top:10px}
+/* rx slip */
+.slip{background:#fffef6;border:1px solid #d8d2b8;border-radius:6px;padding:14px;font-size:14px;background-image:repeating-linear-gradient(#0000 0 27px,#d7e6f3 27px 28px);box-shadow:0 3px 0 #0001}
+.slip .hand{font:600 21px Caveat,cursive;color:#1b3c8f;line-height:1.1}
+.slip .top{display:flex;justify-content:space-between;font-weight:800;color:var(--teal);border-bottom:2px solid var(--teal);padding-bottom:4px;margin-bottom:6px}
+.slip .ln{margin:8px 0;padding-left:6px;border-left:3px solid #1b3c8f33}
+.slip .al{color:#c8372c;font-weight:800}
+/* result */
+.grade{font:700 26px Silkscreen,monospace;margin:4px 0}
+.g-best{color:#139a73}.g-ok{color:#2f7fbf}.g-poor{color:#d98a00}.g-danger{color:var(--coral)}
+.stats{display:flex;gap:8px;margin:8px 0}
+.stats div{flex:1;background:#fff;border-radius:10px;padding:8px;text-align:center;font-weight:800}
+.stats small{display:block;font-weight:700;color:var(--muted);font-size:12px}
+.note{font-size:13px;color:var(--muted)}
+.notes li{margin:4px 0}
+.mathbox{background:#eef6f4;border-left:4px solid var(--teal2);padding:8px 10px;border-radius:6px;font-size:14px;margin:8px 0}
+/* menu */
+.menu{position:absolute;inset:0;z-index:20;background:var(--teal);overflow-y:auto;padding:22px 16px calc(24px + env(safe-area-inset-bottom));display:none}
+.menu.on{display:block}
+.menu h1{font:700 34px/1.05 Silkscreen,monospace;color:#fff;margin:4px 0 6px}
+.menu .sub{color:#cfe9e3;margin:0 0 14px}
+.lv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lvb{background:var(--paper);border-radius:16px;padding:12px;text-align:left;min-height:118px;display:flex;flex-direction:column;gap:3px;box-shadow:0 5px 0 var(--deep);color:var(--ink)}
+.lvb .n{font:700 22px Silkscreen,monospace;color:var(--teal)}
+.lvb .t{font-weight:800;font-size:15px;line-height:1.15}
+.lvb .s{margin-top:auto;font-size:13px;color:var(--muted)}
+.lvb .st{color:#e0a400;letter-spacing:1px;font-size:15px}
+.lvb.hard .n{color:var(--coral)}
+.menu .disc{color:#a9cfc7;font-size:12.5px;margin-top:16px}
+.acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#ffffff14;color:#e6f4f1;border-radius:12px;padding:8px 10px;margin:0 0 12px;font-size:14px}
+.acct span{flex:1}
+.acct button{background:var(--gold);color:#1d2423;border-radius:10px;padding:8px 12px;font-weight:800;min-height:40px}
+.acct button.ghost{background:#ffffff22;color:#fff}
+.cont{width:100%;background:var(--coral);color:#fff;border-radius:14px;padding:12px 14px;font-weight:800;font-size:16px;text-align:left;margin:0 0 12px;box-shadow:0 4px 0 #a8332b;min-height:52px}
+.cont small{display:block;font-weight:700;opacity:.85;font-size:13px}
+#oRes,#oAuth{z-index:30}
+.field{width:100%;font:16px Nunito,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);margin-top:8px}
+.amsg{min-height:20px;font-size:14px;margin:8px 0 0;color:var(--muted)}
+.amsg.err{color:#c8372c;font-weight:700}
+.amsg.okm{color:#139a73;font-weight:700}
+.linkbtn{background:none;color:var(--teal2);font-weight:800;text-decoration:underline;min-height:44px;padding:0 4px}
+/* svg animations */
+.headg{transform-box:fill-box;transform-origin:50% 100%}
+.jerk{animation:jerk .45s ease}
+@keyframes jerk{30%{transform:rotate(-7deg) translateY(5px)}60%{transform:rotate(4deg)}}
+.tilt{transform:rotate(-16deg)}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.1)}}
+.drop{animation:drip 1.8s infinite}
+.drop.d2{animation-delay:.9s}
+@keyframes drip{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(16px);opacity:0}}
+.jit{animation:jit .18s infinite}
+@keyframes jit{50%{transform:translate(3px,-2px)}}
+.shiver{animation:shiv .12s infinite}
+@keyframes shiv{50%{transform:translateX(1.2px)}}
+#cw{transition:transform 1.7s linear}
+.walking #bob{animation:bob .42s infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.breath{transform-box:fill-box;transform-origin:50% 100%;animation:br 3.4s ease-in-out infinite}
+@keyframes br{50%{transform:scaleY(1.012)}}
+.fxt{font:700 15px Nunito,sans-serif;fill:#173b3a;paint-order:stroke;stroke:#fff;stroke-width:4px;animation:fl 1.5s forwards}
+@keyframes fl{to{transform:translateY(-26px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:380px){.q{font-size:13px}.hud{font-size:10.5px}.big{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud">
+    <button class="chip" id="bMenu">MENU</button>
+    <span class="chip" id="hLv">L1</span>
+    <span class="prog"><span class="bar"><i id="hProg" style="width:0%"></i></span><span id="hCount">0/20</span></span>
+    <span class="chip money" id="hScore">0 pts</span>
+    <button class="chip" id="bSfx" aria-label="Toggle sound">SFX</button>
+  </div>
+
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-label="Pharmacy counter scene">
+      <defs>
+        <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9efe9"/><stop offset="1" stop-color="#b9dcd4"/></linearGradient>
+        <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c79c"/><stop offset="1" stop-color="#c99a66"/></linearGradient>
+        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe3f5"/><stop offset="1" stop-color="#8cc4e0"/></linearGradient>
+        <g id="pk"><rect width="9" height="12" rx="1"/><rect y="3" width="9" height="3" fill="#fff" opacity=".7"/></g>
+      </defs>
+      <g id="world">
+        <rect width="400" height="300" fill="url(#wall)"/>
+        <rect y="205" width="400" height="95" fill="#9cc7bd"/>
+        <rect x="14" y="70" width="72" height="140" rx="3" fill="#5c7f7a"/>
+        <rect x="21" y="78" width="58" height="126" fill="url(#glass)"/>
+        <path d="M21 150 L79 110 L79 124 L21 164Z" fill="#fff" opacity=".35"/>
+        <rect x="70" y="140" width="4" height="18" rx="2" fill="#dfe9e7"/>
+        <rect x="104" y="58" width="150" height="100" rx="3" fill="#5c7f7a"/>
+        <rect x="110" y="64" width="138" height="88" fill="url(#glass)"/>
+        <rect x="118" y="100" width="28" height="52" fill="#9fb9c9"/><rect x="150" y="88" width="34" height="64" fill="#b4cad6"/><rect x="190" y="106" width="22" height="46" fill="#9fb9c9"/><rect x="216" y="94" width="28" height="58" fill="#aac2cf"/>
+        <path d="M110 120 L170 64 L190 64 L110 140Z" fill="#fff" opacity=".28"/>
+        <g transform="translate(150,22)"><rect x="-38" y="-12" width="140" height="26" rx="6" fill="#0b4442"/><text x="32" y="6" text-anchor="middle" font-family="Silkscreen,monospace" font-size="13" fill="#fff">PHARMACY</text></g>
+        <g transform="translate(296,34)"><path d="M-6 -16h12v10h10v12h-10v10h-12v-10h-10v-12h10z" fill="#18b07c" stroke="#0b4442" stroke-width="2"/></g>
+        <g id="sceneShelf" style="cursor:pointer">
+          <rect x="268" y="62" width="126" height="150" fill="#f4f1ea" stroke="#d3cdbf"/>
+          <g fill="#c7bfae"><rect x="268" y="96" width="126" height="4"/><rect x="268" y="132" width="126" height="4"/><rect x="268" y="168" width="126" height="4"/><rect x="268" y="204" width="126" height="4"/></g>
+          <g id="packs"></g>
+        </g>
+      </g>
+      <g id="custLayerZ"><g transform="translate(200,252)"><g id="cw" style="transform:translateX(-330px)"><g id="bob"><g id="cust"></g></g></g></g></g>
+      <g id="fx"></g>
+      <rect x="-10" y="226" width="420" height="14" fill="url(#wood)"/>
+      <rect x="-10" y="226" width="420" height="3" fill="#f5dfbf"/>
+      <rect x="-10" y="240" width="420" height="60" fill="#8d6744"/>
+      <rect x="-10" y="240" width="420" height="5" fill="#000" opacity=".15"/>
+      <g transform="translate(330,196)"><rect x="-26" y="0" width="52" height="30" rx="4" fill="#2d3a39"/><rect x="-21" y="4" width="42" height="18" rx="2" fill="#7fe0c4"/><text x="0" y="17" text-anchor="middle" font-family="Silkscreen,monospace" font-size="8" fill="#0b4442" id="till">0</text></g>
+      <g transform="translate(62,216)"><ellipse cx="0" cy="10" rx="13" ry="3" fill="#0003"/><path d="M-10 9 a10 10 0 0 1 20 0z" fill="#e2b33c"/><circle cx="0" cy="-2" r="2" fill="#e2b33c"/></g>
+    </svg>
+    <div class="bubble" id="bubble"></div>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="who"><b id="pName">—</b><span class="tag" id="pTag">OTC</span></div>
+    <div class="tools">
+      <button class="tool" id="bLook">Look closer</button>
+      <button class="tool hot" id="bRx" hidden>View prescription</button>
+    </div>
+    <div class="bag" id="bag" hidden></div>
+    <div class="log" id="log"></div>
+    <div class="qh">ASK QUESTIONS</div>
+    <div class="qs" id="qs"></div>
+  </div>
+  <div class="bar2">
+    <button class="big alt" id="bRefer" disabled>Refer</button>
+    <button class="big" id="bShelf" disabled>Shelf</button>
+    <button class="big go" id="bGive" hidden>Hand over</button>
+  </div>
+
+  <div class="overlay" id="oLook"><div class="card"><button class="x" data-close="1" aria-label="Close">×</button><h2>What you see</h2><ul class="obs" id="obsList"></ul><p class="note">Signs are part of the history — use them with your questions.</p></div></div>
+  <div class="overlay" id="oRx"><div class="card"><button class="x" data-close="1" aria-label="Close">×</button><h2>Prescription</h2><div class="slip" id="slip"></div><p class="note">Check patient, date, allergies, drug, strength, dose and quantity — and the person in front of you.</p></div></div>
+  <div class="overlay" id="oShelf"><div class="card shelfcard">
+    <div class="shead"><button class="x" data-close="1" aria-label="Close">×</button><h2>Medicine shelf</h2>
+      <input class="search" id="search" placeholder="Search name, strength or use" autocomplete="off">
+      <div class="cats" id="cats"></div></div>
+    <div class="slist" id="slist"></div>
+    <div class="detail" id="detail"></div>
+  </div></div>
+  <div class="overlay" id="oRes"><div class="card" id="resCard"></div></div>
+  <div class="overlay" id="oAuth"><div class="card">
+    <button class="x" data-close="1" aria-label="Close">×</button>
+    <h2 id="aTitle">Sign in</h2>
+    <p class="note" id="aSub">Your progress is saved to your account so you can continue on any device.</p>
+    <form id="aForm" autocomplete="on">
+      <input class="field" id="aEmail" type="email" placeholder="Email" autocomplete="email" required>
+      <input class="field" id="aPass" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required>
+      <p class="amsg" id="aMsg" role="status"></p>
+      <button class="big" id="aGo" type="submit" style="width:100%;margin-top:8px">Sign in</button>
+    </form>
+    <p style="margin:12px 0 0;text-align:center"><span id="aSwitchTxt">New here?</span> <button class="linkbtn" id="aSwitch" type="button">Create an account</button></p>
+    <p style="margin:0;text-align:center"><button class="linkbtn" id="aForgot" type="button">Forgot password?</button></p>
+  </div></div>
+
+  <div class="menu on" id="menu">
+    <h1>Rx Rush<br>Pharmacy</h1>
+    <p class="sub">Pick a level. 20 patients each — difficulty climbs from simple OTC advice to emergencies and dangerous prescriptions.</p>
+    <div class="acct" id="acct"></div>
+    <button class="cont" id="bCont" hidden></button>
+    <div class="lv" id="lvGrid"></div>
+    <p class="disc">Educational game, not medical advice. Real practice follows local guidelines, product labels and a pharmacist’s judgement.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="meds.js"></script>
+<script src="cases1.js"></script>
+<script src="cases2.js"></script>
+<script src="cases3.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SK={};
+SKUS.forEach(([id,g,f,s,unit,content,rxo])=>{const gi=G[g];SK[id]={id,g,f,s,unit,content,rx:rxo==null?gi[2]:rxo,name:gi[0],cat:gi[1],col:gi[3],use:gi[4],warn:gi[5],form:FORMS[f]||f}});
+const full=p=>`${p.name} ${p.s} ${p.form}`;
+const plural=(u,n)=>n===1?u:(u==='box'?'boxes':u+'s');
+const QS=[['sym','What symptoms are you having?'],['who','Who is it for — age and weight?'],['dur','How long has this been going on?'],['all','Any allergies to medicines?'],['med','Taking any other medicines?'],['cond','Any medical conditions?'],['preg','Pregnant or breastfeeding?'],['red','Any other worrying symptoms?'],['alc','Do you drink alcohol?'],['job','Do you drive or operate machinery?'],['prev','Tried anything already?']];
+const QNAME={sym:'symptoms',who:'who it’s for / age / weight',dur:'duration / timing',all:'allergies',med:'other medicines',cond:'medical conditions',preg:'pregnancy / breastfeeding',red:'red-flag symptoms',alc:'alcohol',job:'driving / machinery'};
+
+/* ---------- character drawing ---------- */
+const SKIN=['#f1c7a3','#d9a47a','#b97a4e','#8d5a3b','#6b4129'],HAIR=['#1d1a17','#2b1d14','#3b2416','#111','#4a3428'],SHIRTS=['#e8590c','#1c7ed6','#12b886','#7950f2','#f03e3e','#495057','#f783ac','#0ca678','#3b5bdb','#e64980','#fab005','#5f3dc4','#2f9e44','#868e96'];
+function hash(s){let h=7;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;return h}
+function lookFor(name,sex,age){const h=hash(name+age);const hs=sex==='f'?['long','bun','long','curly'][h%4]:(age>55?['bald','short'][h%2]:['short','curly','short'][h%3]);return{skin:SKIN[1+h%4],hair:age>60?['#c9c4bb','#8a8178'][h%2]:HAIR[h%5],hs,shirt:SHIRTS[h%SHIRTS.length],glasses:age>52&&h%3===0}}
+const POSE={down:[38,-104,56,-40,46,30],head:[38,-104,80,-150,30,-176],stomach:[38,-104,64,-50,6,-44],chest:[38,-104,62,-80,-4,-90],mouth:[38,-104,60,-100,6,-133],nose:[38,-104,58,-112,4,-149],scratch:[38,-104,62,-48,-22,-40],paper:[38,-104,52,-46,24,-8]};
+function arm(p,sh,sk,cls){const[a,b,c,d,e,f]=p;return`<g class="${cls||''}"><path d="M${a},${b} Q${c},${d} ${e},${f}" stroke="${sh}" stroke-width="15" fill="none" stroke-linecap="round"/><circle cx="${e}" cy="${f}" r="8.5" fill="${sk}"/></g>`}
+function person(o,pose,mood,signs){
+  const sk=o.skin,sh=o.shirt,hr=o.hair,S=signs||[],has=x=>S.includes(x);
+  let back='',front='';
+  if(o.hs==='long'){back=`<path d="M-35,-160 Q-40,-206 0,-202 Q40,-206 35,-160 L40,-104 L-40,-104Z" fill="${hr}"/>`;front=`<path d="M-31,-166 Q-30,-197 0,-197 Q30,-197 31,-166 Q14,-184 -6,-180 Q-20,-178 -31,-166Z" fill="${hr}"/>`}
+  else if(o.hs==='bun'){front=`<circle cx="0" cy="-201" r="13" fill="${hr}"/><path d="M-31,-164 Q-32,-198 0,-197 Q32,-198 31,-164 Q20,-182 0,-183 Q-20,-182 -31,-164Z" fill="${hr}"/>`}
+  else if(o.hs==='curly'){front=[-24,-12,0,12,24,-18,6,18].map((x,i)=>`<circle cx="${x}" cy="${i<5?-188:-196}" r="${i<5?11:10}" fill="${hr}"/>`).join('')}
+  else if(o.hs==='bald'){front=`<path d="M-31,-160 Q-33,-176 -24,-182 L-22,-166Z M31,-160 Q33,-176 24,-182 L22,-166Z" fill="${hr}"/>`}
+  else{front=`<path d="M-31,-164 Q-33,-199 0,-198 Q33,-199 31,-164 Q24,-180 2,-181 Q-20,-182 -31,-164Z" fill="${hr}"/>`}
+  const eyeW=has('yellowEyes')?'#f2d65b':has('redEyes')?'#f6b9b3':'#fff';
+  const BR='stroke="#2a1d16" stroke-width="3" stroke-linecap="round"';
+  const brow=mood==='pain'?`<path d="M-19,-172 L-6,-169 M19,-172 L6,-169" ${BR}/>`:mood==='angry'?`<path d="M-19,-175 L-6,-170 M19,-175 L6,-170" ${BR}/>`:mood==='sad'?`<path d="M-19,-170 L-6,-174 M19,-170 L6,-174" ${BR}/>`:`<path d="M-18,-173 Q-12,-176 -6,-173 M18,-173 Q12,-176 6,-173" ${BR} fill="none"/>`;
+  let mouth={neutral:`<path d="M-7,-142 L7,-142" stroke="#7a3b2e" stroke-width="3" stroke-linecap="round"/>`,happy:`<path d="M-10,-145 Q0,-134 10,-145" stroke="#7a3b2e" stroke-width="3" fill="#fff" stroke-linecap="round"/>`,sad:`<path d="M-8,-139 Q0,-145 8,-139" stroke="#7a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>`,pain:`<rect x="-9" y="-146" width="18" height="7" rx="3" fill="#fff" stroke="#7a3b2e" stroke-width="2.5"/>`,angry:`<path d="M-9,-138 Q0,-146 9,-138" stroke="#7a3b2e" stroke-width="3.5" fill="none" stroke-linecap="round"/>`}[mood]||'';
+  if(has('lips'))mouth=`<ellipse cx="0" cy="-141" rx="13" ry="7" fill="#d9534f" stroke="#a33" stroke-width="1.5"/>`;
+  let eyes;
+  if(has('drowsy'))eyes=`<path d="M-18,-163 Q-12,-160 -6,-163 M18,-163 Q12,-160 6,-163" stroke="#2a1d16" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  else if(has('squint')||mood==='pain')eyes=`<path d="M-17,-163 L-7,-163 M17,-163 L7,-163" ${BR}/>`;
+  else{const py=has('stiff')?-166:-163;eyes=`<g class="eyes"><ellipse cx="-12" cy="-163" rx="6.5" ry="4.5" fill="${eyeW}"/><ellipse cx="12" cy="-163" rx="6.5" ry="4.5" fill="${eyeW}"/><circle cx="-12" cy="${py}" r="2.8" fill="#2a1d16"/><circle cx="12" cy="${py}" r="2.8" fill="#2a1d16"/></g>`}
+  let sig='';
+  if(has('redEyes'))sig+=`<path d="M-19,-159 Q-12,-156 -5,-159 M19,-159 Q12,-156 5,-159" stroke="#e8746a" stroke-width="2" fill="none"/>`;
+  if(has('tired'))sig+=`<path d="M-18,-157 Q-12,-153 -6,-157 M18,-157 Q12,-153 6,-157" stroke="#00000040" stroke-width="2.5" fill="none"/>`;
+  if(has('flush'))sig+=`<ellipse cx="-19" cy="-148" rx="8" ry="5" fill="#ff5e57" opacity=".5"/><ellipse cx="19" cy="-148" rx="8" ry="5" fill="#ff5e57" opacity=".5"/>`;
+  if(has('pale'))sig+=`<ellipse cx="0" cy="-160" rx="30" ry="34" fill="#e4ece6" opacity=".35"/>`;
+  if(has('yellowEyes'))sig+=`<ellipse cx="0" cy="-160" rx="30" ry="34" fill="#f5d547" opacity=".18"/>`;
+  if(has('rash'))sig+=[[-18,-150],[-10,-177],[16,-152],[22,-170],[-22,-165],[6,-180],[12,-146]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.6" fill="#d9480f" opacity=".7"/>`).join('');
+  if(has('hives'))sig+=`<ellipse cx="-14" cy="-124" rx="7" ry="4" fill="#ff8787" opacity=".7"/><ellipse cx="10" cy="-128" rx="8" ry="4" fill="#ff8787" opacity=".7"/><ellipse cx="20" cy="-150" rx="6" ry="4" fill="#ff8787" opacity=".6"/>`;
+  if(has('redNose'))sig+=`<circle cx="0" cy="-152" r="6" fill="#e05a50" opacity=".75"/><path class="drop" d="M3,-145 q3,5 0,7 q-3,-2 0,-7" fill="#bde3f2"/>`;
+  if(has('tears'))sig+=`<path class="drop" d="M-14,-158 q3,5 0,7 q-3,-2 0,-7" fill="#8fd0f2"/><path class="drop d2" d="M14,-158 q3,5 0,7 q-3,-2 0,-7" fill="#8fd0f2"/>`;
+  if(has('sweat'))sig+=`<path class="drop" d="M20,-186 q4,6 0,9 q-4,-3 0,-9" fill="#8fd0f2"/><path class="drop d2" d="M-22,-182 q4,6 0,9 q-4,-3 0,-9" fill="#8fd0f2"/>`;
+  const glasses=o.glasses?`<g fill="none" stroke="#222" stroke-width="2"><circle cx="-12" cy="-163" r="9"/><circle cx="12" cy="-163" r="9"/><path d="M-3,-164 L3,-164"/></g>`:'';
+  const left=pose==='paper'?arm([-38,-104,-52,-46,-24,-8],sh,sk):arm([-38,-104,-56,-40,-46,30],sh,sk);
+  const right=arm(POSE[pose]||POSE.down,sh,sk,pose==='scratch'?'jit':'');
+  const extra=pose==='nose'?`<rect x="-6" y="-152" width="20" height="14" rx="3" fill="#fff" stroke="#ddd"/>`:pose==='paper'?`<g transform="rotate(-6)"><rect x="-30" y="-30" width="58" height="38" rx="2" fill="#fffef6" stroke="#cfc8ad"/><path d="M-24,-20 h40 M-24,-12 h30 M-24,-4 h36" stroke="#1b3c8f" stroke-width="2"/></g>`:'';
+  return`<g class="${has('shiver')?'shiver':''}"><g class="breath"><path d="M-42,-100 Q-46,-116 -28,-119 L28,-119 Q46,-116 42,-100 L48,60 L-48,60Z" fill="${sh}"/><path d="M-12,-119 L0,-104 L12,-119" fill="#00000022"/>${left}</g>
+  <rect x="-9" y="-134" width="18" height="18" fill="${sk}"/>
+  <g class="headg"><g class="${has('stiff')?'tilt':''}" style="transform-box:fill-box;transform-origin:50% 100%">${back}<circle cx="-30" cy="-158" r="6" fill="${sk}"/><circle cx="30" cy="-158" r="6" fill="${sk}"/><ellipse cx="0" cy="-160" rx="30" ry="34" fill="${sk}"/>${front}${brow}${eyes}<path d="M0,-158 Q-4,-150 2,-150" stroke="#00000040" stroke-width="2.5" fill="none" stroke-linecap="round"/>${mouth}${sig}${glasses}</g></g>
+  ${right}${extra}</g>`;
+}
+
+/* ---------- sound effects (synthesised, no files) ---------- */
+const SFX=(()=>{let ctx=null,nb=null,on=true;
+  try{on=localStorage.getItem('rxsfx')!=='0'}catch(e){}
+  function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ctx=new C();const n=ctx.sampleRate;nb=ctx.createBuffer(1,n,n);const d=nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}if(ctx.state==='suspended')ctx.resume();return ctx}
+  function tone(f,t,dur,type,vol,f2){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.03)}
+  function noise(t,dur,o){o=o||{};const s=ctx.createBufferSource();s.buffer=nb;const fl=ctx.createBiquadFilter();fl.type=o.type||'bandpass';fl.frequency.setValueAtTime(o.f||1000,t);if(o.f2)fl.frequency.exponentialRampToValueAtTime(o.f2,t+dur);fl.Q.value=o.q||1;const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(o.vol||.15,t+(o.a||.005));g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl).connect(g).connect(ctx.destination);s.start(t,Math.random()*.5);s.stop(t+dur+.03)}
+  const S={
+    tick:t=>tone(1250,t,.05,'sine',.1),
+    click:t=>{noise(t,.03,{f:2500,q:2,vol:.14});tone(620,t,.04,'triangle',.05)},
+    paper:t=>{noise(t,.22,{f:2400,f2:5600,q:.8,vol:.2,a:.06});noise(t+.15,.3,{f:4800,f2:1900,q:.7,vol:.15,a:.09})},
+    shelf:t=>{tone(170,t,.14,'sine',.26,105);noise(t,.05,{type:'lowpass',f:900,vol:.28});noise(t+.04,.26,{f:1500,f2:650,q:.6,vol:.08,a:.05})},
+    box:t=>{noise(t,.06,{type:'lowpass',f:1300,vol:.3});tone(330,t,.07,'triangle',.08,240)},
+    rattle:t=>{for(let i=0;i<7;i++)noise(t+i*.022+Math.random()*.012,.025,{type:'highpass',f:3600,vol:.1+Math.random()*.09})},
+    minus:t=>{noise(t,.03,{type:'highpass',f:3000,vol:.12});tone(480,t,.04,'sine',.05)},
+    bag:t=>{for(let i=0;i<6;i++)noise(t+i*.035+Math.random()*.02,.05,{type:'highpass',f:4000+Math.random()*2500,vol:.11})},
+    register:t=>{noise(t,.12,{type:'lowpass',f:650,vol:.26});tone(1568,t+.1,.6,'sine',.17);tone(2093,t+.1,.75,'sine',.11);tone(3136,t+.1,.3,'sine',.04)},
+    phone:t=>{[0,.24].forEach(d=>{tone(440,t+d,.15,'sine',.1);tone(480,t+d,.15,'sine',.1)})},
+    whoosh:t=>noise(t,.32,{f:380,f2:2600,q:1.2,vol:.16,a:.13}),
+    door:t=>{tone(1319,t,.9,'sine',.12);tone(1047,t+.33,1.1,'sine',.12)},
+    best:t=>[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.09,.26,'triangle',.15)),
+    ok:t=>[523,784].forEach((f,i)=>tone(f,t+i*.12,.26,'triangle',.13)),
+    poor:t=>{tone(330,t,.18,'triangle',.13);tone(294,t+.18,.32,'triangle',.13)},
+    danger:t=>{tone(220,t,.26,'square',.07,180);tone(160,t+.26,.45,'square',.07,110)},
+    fanfare:t=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,t+i*.12,.32,'triangle',.14))
+  };
+  return{play(n){if(!on||!S[n])return;const c=ac();if(!c)return;try{S[n](c.currentTime+.01)}catch(e){}},isOn:()=>on,toggle(){on=!on;try{localStorage.setItem('rxsfx',on?'1':'0')}catch(e){}if(on)this.play('tick');return on}};
+})();
+const sfxBtn=()=>{$('bSfx').textContent=SFX.isOn()?'SFX ON':'SFX OFF';$('bSfx').style.opacity=SFX.isOn()?1:.55};
+
+/* ---------- progress: device first, Supabase sync when signed in ---------- */
+const LKEY='rxrush3';
+let save={lv:{},run:null,updated:0};
+try{const s=JSON.parse(localStorage.getItem(LKEY)||'null');if(s&&s.lv)save=s;else{const o=JSON.parse(localStorage.getItem('rxrush2')||'null');if(o&&o.lv)save.lv=o.lv}}catch(e){}
+const CFG=window.RX_CONFIG||{};
+const sb=(CFG.url&&CFG.anonKey&&window.supabase)?window.supabase.createClient(CFG.url,CFG.anonKey):null;
+let user=null,syncState='',pushT=null;
+function mergeSaves(a,b){
+  const out={lv:{},run:null,updated:Math.max(a.updated||0,b.updated||0)};
+  new Set([...Object.keys(a.lv||{}),...Object.keys(b.lv||{})]).forEach(k=>{const x=(a.lv||{})[k],y=(b.lv||{})[k];out.lv[k]=!x?y:!y?x:{best:Math.max(x.best,y.best),stars:Math.max(x.stars,y.stars)}});
+  const ra=a.run,rb=b.run;out.run=!ra?rb:!rb?ra:((ra.updated||0)>=(rb.updated||0)?ra:rb);
+  return out;
+}
+function persist(){save.updated=Date.now();try{localStorage.setItem(LKEY,JSON.stringify(save))}catch(e){}if(user){clearTimeout(pushT);pushT=setTimeout(pushCloud,600)}}
+async function pushCloud(){
+  if(!sb||!user)return;setSync('Saving…');
+  const{error}=await sb.from('progress').upsert({user_id:user.id,data:save,updated_at:new Date().toISOString()});
+  setSync(error?'Saved on this device (will retry)':'Saved to your account');
+  if(error){clearTimeout(pushT);pushT=setTimeout(pushCloud,15000)}
+}
+async function pullCloud(){
+  if(!sb||!user)return;setSync('Syncing…');
+  const{data,error}=await sb.from('progress').select('data').eq('user_id',user.id).maybeSingle();
+  if(error){setSync('Offline — saved on this device');return}
+  if(data&&data.data)save=mergeSaves(save,data.data);
+  try{localStorage.setItem(LKEY,JSON.stringify(save))}catch(e){}
+  await pushCloud();if($('menu').classList.contains('on'))renderMenu();
+}
+function logResult(r){if(sb&&user)sb.from('case_results').insert({user_id:user.id,level:L+1,case_name:cur.n,grade:r.g,points:r.pts}).then(()=>{})}
+function setSync(s){syncState=s;renderAcct()}
+function renderAcct(){
+  const a=$('acct');
+  if(!sb){a.innerHTML='<span>Guest mode — progress is saved on this device.</span>';return}
+  a.innerHTML=user?`<span>Signed in as <b>${esc(user.email)}</b><br><small>${esc(syncState||'Saved to your account')}</small></span><button class="ghost" id="bOut">Sign out</button>`
+    :'<span>Playing as guest — progress saved on this device only.</span><button id="bAuth">Sign in / Create account</button>';
+}
+if(sb){
+  sb.auth.onAuthStateChange((ev,session)=>{
+    const was=user&&user.id;user=session?session.user:null;
+    if(user&&user.id!==was)pullCloud();
+    if(ev==='PASSWORD_RECOVERY')openAuth('reset');
+    renderAcct();
+  });
+}
+let authMode='in';
+function openAuth(m){
+  authMode=m;const T={in:['Sign in','Sign in','New here?','Create an account'],up:['Create account','Create account','Already have an account?','Sign in'],reset:['Set a new password','Save new password','','']}[m];
+  $('aTitle').textContent=T[0];$('aGo').textContent=T[1];$('aSwitchTxt').textContent=T[2];$('aSwitch').textContent=T[3];$('aSwitch').hidden=m==='reset';$('aForgot').hidden=m!=='in';
+  $('aEmail').hidden=m==='reset';$('aEmail').required=m!=='reset';$('aPass').autocomplete=m==='in'?'current-password':'new-password';
+  $('aMsg').textContent='';$('aMsg').className='amsg';$('oAuth').classList.add('on');
+}
+function amsg(t,cls){$('aMsg').textContent=t;$('aMsg').className='amsg '+(cls||'')}
+$('aForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb)return;const email=$('aEmail').value.trim(),password=$('aPass').value;
+  $('aGo').disabled=true;amsg('Please wait…');
+  try{
+    if(authMode==='in'){const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;amsg('Signed in.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),500)}
+    else if(authMode==='up'){const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+      if(data.session){amsg('Account created — your progress is now saved to it.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),900)}else amsg('Check your email to confirm your account, then sign in.','okm')}
+    else{const{error}=await sb.auth.updateUser({password});if(error)throw error;amsg('Password updated.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),700)}
+  }catch(err){amsg(err.message||'Something went wrong.','err')}
+  $('aGo').disabled=false;
+});
+let L=0,queue=[],idx=0,results=[],cur=null,asked=new Set(),bag=[],sel=null,selQty=1,cat='All',soundT=null,busy=false,typeT=null;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+$('packs').innerHTML=[66,102,138,174].map((y,r)=>Array.from({length:11},(_,i)=>`<use href="#pk" x="${274+i*11}" y="${y+18}" fill="${SKUS[(r*29+i*7)%SKUS.length]?G[SKUS[(r*29+i*7)%SKUS.length][1]][3]:'#999'}"/>`).join('')).join('');
+
+function renderMenu(){
+  const run=save.run;
+  $('lvGrid').innerHTML=LEVELS.map((lv,i)=>{const s=save.lv[i+1];const st=s?'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):'☆☆☆';const ip=run&&run.L===i&&run.idx>0;return`<button class="lvb${i>=6?' hard':''}" data-lv="${i}"><span class="n">L${i+1}</span><span class="t">${esc(lv.t)}</span><span class="note">${esc(lv.d)}</span><span class="s"><span class="st">${st}</span> ${ip?'<b style="color:#c8372c">In progress '+run.idx+'/20</b>':s?'Best '+s.best+'%':'Not played'}</span></button>`}).join('');
+  const c=$('bCont');c.hidden=!(run&&run.idx>0);
+  if(run&&run.idx>0)c.innerHTML=`Continue Level ${run.L+1}: ${esc(LEVELS[run.L].t)}<small>Patient ${run.idx+1} of 20 · ${run.results.reduce((a,r)=>a+r.pts,0)} pts so far</small>`;
+  renderAcct();sfxBtn();
+}
+function chooseLevel(i){
+  const run=save.run;
+  if(run&&run.idx>0){
+    const same=run.L===i;
+    $('resCard').innerHTML=same?`<h2>Level ${i+1}</h2><p>You stopped at patient ${run.idx+1} of 20.</p><div class="row"><button class="big alt" id="bRestart" data-i="${i}">Start over</button><button class="big" id="bResume">Continue</button></div>`
+      :`<h2>Start Level ${i+1}?</h2><p>You have Level ${run.L+1} in progress (patient ${run.idx+1} of 20). Starting a new level replaces that progress.</p><div class="row"><button class="big alt" id="bResume">Continue L${run.L+1}</button><button class="big" id="bRestart" data-i="${i}">Start L${i+1}</button></div>`;
+    $('oRes').classList.add('on');return;
+  }
+  startLevel(i);
+}
+function hud(){
+  const pts=results.reduce((a,r)=>a+r.pts,0);
+  $('hLv').textContent='L'+(L+1);$('hCount').textContent=idx+'/'+queue.length;$('hProg').style.width=(idx/queue.length*100)+'%';
+  $('hScore').textContent=pts+' pts';$('till').textContent=pts;
+}
+function resumeLevel(){
+  const run=save.run;L=run.L;queue=run.order.map(k=>LEVELS[L].c[k]).filter(Boolean);idx=run.idx;results=run.results.slice();
+  $('menu').classList.remove('on');$('oRes').classList.remove('on');hud();nextCustomer();
+}
+function startLevel(i){
+  L=i;const order=shuffle(LEVELS[i].c.map((_,k)=>k));queue=order.map(k=>LEVELS[i].c[k]);idx=0;results=[];
+  save.run={L:i,order,idx:0,results:[],updated:Date.now()};persist();
+  $('menu').classList.remove('on');
+  $('resCard').innerHTML=`<h2>Level ${i+1}: ${esc(LEVELS[i].t)}</h2><p>${esc(LEVELS[i].d)}</p><p class="note">20 patients. Ask at least 2 questions to unlock the shelf. Pick the product, set the quantity with + and −, add it to the bag, then hand it over — or refer when it’s not safe to supply.</p><button class="big" id="bBegin" style="width:100%">Open the pharmacy</button>`;
+  $('oRes').classList.add('on');hud();
+}
+
+/* ---------- customer ---------- */
+function drawCust(mood){
+  let k='';
+  if(cur.kid!=null){const toks=cur.kid.split(' ').filter(Boolean),baby=toks.includes('baby');const lk=lookFor(cur.n+'kid','m',4);lk.hs='curly';lk.glasses=false;k=`<g transform="translate(-80,${baby?60:24}) scale(${baby?.45:.6})">${person(lk,'down',toks.includes('flush')||toks.includes('pale')?'sad':'neutral',toks)}</g>`}
+  $('cust').innerHTML=k+person(cur.look,cur.pose,mood||cur.m||'neutral',(cur.sg||'').split(' '));
+}
+let pendingSay=null;
+function say(text,cb){
+  if(pendingSay){const p=pendingSay;pendingSay=null;p()}
+  clearInterval(typeT);const b=$('bubble');b.classList.add('on');b.textContent='';let i=0;busy=true;
+  const done=()=>{clearInterval(typeT);b.textContent=text;busy=false;pendingSay=null;cb&&cb()};pendingSay=done;
+  typeT=setInterval(()=>{b.textContent=text.slice(0,i+=2);if(i>=text.length)done()},20);
+}
+function logMsg(cls,t){const d=document.createElement('div');d.className='msg '+cls;d.textContent=t;$('log').appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'})}
+function fxText(t){
+  const g=document.createElementNS('http://www.w3.org/2000/svg','text');g.setAttribute('x',236+Math.random()*30);g.setAttribute('y',72);g.setAttribute('class','fxt');g.textContent=t;$('fx').appendChild(g);setTimeout(()=>g.remove(),1500);
+  const h=$('cust').querySelectorAll('.headg'),last=h[h.length-1];if(last){last.classList.remove('jerk');void last.getBBox();last.classList.add('jerk')}
+}
+function answer(k){
+  const c=cur;if(c.qa&&c.qa[k])return c.qa[k];
+  return{sym:c.t==='r'?'For what the doctor wrote — '+c.rx.dx+'.':c.o,who:`It’s for me. I’m ${c.a}.`,dur:'A couple of days.',all:'No allergies that I know of.',med:'No, nothing else.',cond:'No, I’m generally healthy.',preg:c.x==='f'&&c.a>=14&&c.a<=50?'No, I’m not.':'No.',red:'No, nothing else worrying.',alc:'Rarely.',job:'Not really, no.',prev:'Nothing yet.'}[k];
+}
+function renderQs(){
+  $('qs').innerHTML=QS.map(([k,l])=>{const lab=k==='sym'&&cur.t==='r'?'What is this medicine for?':l;return`<button class="q${asked.has(k)?' done':''}" data-q="${k}">${esc(lab)}</button>`}).join('');
+  const n=asked.size,open=n>=2;
+  $('bShelf').disabled=!open;$('bRefer').disabled=!open;
+  $('bShelf').textContent=open?'Shelf':`Shelf (${n}/2 Qs)`;
+  $('bRefer').textContent=cur.t==='r'?'Hold & call Dr':'Refer';
+}
+function renderBag(){
+  const b=$('bag');b.hidden=!bag.length;$('bGive').hidden=!bag.length;
+  b.innerHTML='<h4>BAG FOR PATIENT</h4>'+bag.map((it,i)=>{const p=SK[it.id];return`<div class="bi"><i class="sw" style="background:${p.col}"></i><span><b>${it.q} ${plural(p.unit,it.q)}</b> · ${esc(full(p))}</span><button data-rm="${i}" aria-label="Remove">✕</button></div>`}).join('');
+  $('bGive').textContent=`Hand over (${bag.length})`;
+}
+function nextCustomer(){
+  if(idx>=queue.length){endLevel();return}
+  cur=Object.assign({},queue[idx]);cur.t=cur.t||'o';cur.look=lookFor(cur.n,cur.x,cur.a);cur.pose=cur.p||(cur.t==='r'?'paper':'down');
+  asked=new Set();bag=[];renderBag();
+  $('log').innerHTML='';$('bubble').classList.remove('on');
+  $('pName').textContent=cur.n+' · '+cur.a+(cur.kl?' (+ '+cur.kl+')':'');
+  $('pTag').textContent=cur.t==='r'?'PRESCRIPTION':'OTC REQUEST';$('pTag').className='tag'+(cur.t==='r'?' rx':'');
+  $('bRx').hidden=cur.t!=='r';
+  renderQs();drawCust();hud();SFX.play('door');
+  const cw=$('cw');cw.style.transition='none';cw.style.transform='translateX(-330px)';void cw.getBBox();
+  cw.style.transition='';$('scene').classList.add('walking');cw.style.transform='translateX(0px)';
+  setTimeout(()=>{$('scene').classList.remove('walking');say(cur.o);logMsg('pt',cur.o);if(cur.t==='r')logMsg('sys','They hand you a prescription.');
+    clearInterval(soundT);const sd=(cur.sd||'').split('|').filter(Boolean);if(sd.length)soundT=setInterval(()=>{if(!busy)fxText(sd[Math.floor(Math.random()*sd.length)])},3400)},1750);
+}
+
+/* ---------- shelf ---------- */
+$('cats').innerHTML=['All'].concat(CATS).map(c=>`<button class="cat${c==='All'?' on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+function renderShelf(){
+  const q=$('search').value.trim().toLowerCase();
+  const list=Object.values(SK).filter(p=>(cat==='All'||p.cat===cat)&&(!q||(p.name+' '+p.s+' '+p.form+' '+p.use+' '+p.cat).toLowerCase().includes(q)));
+  const groups=CATS.map(c=>[c,list.filter(p=>p.cat===c).sort((a,b)=>a.name.localeCompare(b.name))]).filter(g=>g[1].length);
+  $('slist').innerHTML=groups.length?groups.map(([c,ps])=>`<div class="shelfrow"><h3>${esc(c)} · ${ps.length}</h3><div class="boxes">${ps.map(p=>`<button class="box" data-m="${p.id}" style="--c:${p.col}"><span class="st"></span><span class="nm">${esc(p.name)}</span><span class="sg">${esc(p.s)}</span><span class="fm">${esc(p.form)} · ${esc(p.content)}</span><span class="bd${p.rx===2?' c':p.rx?' r':''}">${p.rx===2?'CONTROLLED':p.rx?'Rx ONLY':'OTC'}</span></button>`).join('')}</div></div>`).join(''):'<p class="note" style="padding:20px">Nothing on the shelf matches that.</p>';
+}
+function showDetail(id){
+  const p=SK[id];sel=id;const inBag=bag.find(b=>b.id===id);selQty=inBag?inBag.q:1;
+  $('detail').innerHTML=`<h4>${esc(p.name)}</h4><p><b>${esc(p.s)}</b> ${esc(p.form)} — ${esc(p.unit)} of ${esc(p.content)} · <b>${p.rx===2?'Controlled drug':p.rx?'Prescription-only':'Over the counter'}</b></p><p><b>Use:</b> ${esc(p.use)}</p><p><b>Caution:</b> ${esc(p.warn)}</p>
+  <div class="qty"><button id="qMinus" aria-label="Less">−</button><b id="qVal">${selQty}</b><button id="qPlus" aria-label="More">+</button><span id="qLab"></span></div>
+  <div class="row"><button class="big alt" id="dBack">Back</button><button class="big" id="dAdd">${inBag?'Update bag':'Add to bag'}</button></div>`;
+  updQty();$('detail').classList.add('on');
+}
+function updQty(){const p=SK[sel];$('qVal').textContent=selQty;$('qLab').textContent=`${plural(p.unit,selQty)} · ${p.content} each`}
+
+/* ---------- grading ---------- */
+const ORD={best:0,ok:1,poor:2,danger:3},DOWN={best:'ok',ok:'poor',poor:'poor',danger:'danger'};
+function parseLine(l){return l.split('|').map(s=>{const[id,q,g]=s.split(':');let qr=null;if(q){const m=q.split('-').map(Number);qr=[m[0],m[1]||m[0]]}return{id,q:qr,g:g||'best'}})}
+function defQ(o){return o.q||(cur.t==='r'?[1,1]:[1,2])}
+function lookupMap(m,p){return m&&(m[p.id]||m[p.g])}
+function grade(action){
+  const c=cur,notes=[];let g='best';
+  const worse=(ng,n)=>{if(ORD[ng]>ORD[g])g=ng;if(n)notes.push(n)};
+  if(c.ref){
+    if(action==='refer'){notes.push(c.ref)}
+    else{
+      if(!bag.length)worse('poor','Nothing was supplied, but it needed referral.');
+      bag.forEach(it=>{const p=SK[it.id],b=lookupMap(c.bad,p),pr=lookupMap(c.poor,p);if(b)worse('danger',b);else if(pr)worse('poor',pr);else worse('poor',`${p.name}: ${c.t==='r'?'shouldn’t have been dispensed':'not appropriate here'}.`)});
+      worse('poor','What was needed: '+c.ref);
+    }
+  }else{
+    const lines=(c.need||[]).map(parseLine);
+    if(action==='refer'){
+      if(c.refOk){g='ok';notes.push(c.refOk)}else worse('poor',c.t==='r'?'Nothing was wrong with this prescription — the patient left without treatment.':'This could have been managed safely at the counter.');
+    }else{
+      const used=new Set();
+      lines.forEach(opts=>{
+        let hit=null;for(const o of opts){const it=bag.find(b=>b.id===o.id&&!used.has(b.id));if(it){hit=[o,it];break}}
+        if(hit){const[o,it]=hit;used.add(it.id);const q=defQ(o),p=SK[it.id];let lg=o.g;
+          if(lg==='ok')notes.push(`${p.name} ${p.s}: acceptable, but not the best choice.`);
+          if(it.q<q[0]){lg='poor';notes.push(`Short supply of ${p.name} ${p.s}: gave ${it.q} ${plural(p.unit,it.q)}, needed ${q[0]}.`)}
+          else if(it.q>q[1]){lg=DOWN[lg];notes.push(`Over-supply of ${p.name} ${p.s}: gave ${it.q}, only ${q[1]} needed.`)}
+          worse(lg);
+        }else{
+          const gens=opts.map(o=>SK[o.id]&&SK[o.id].g);const near=bag.find(b=>!used.has(b.id)&&gens.includes(SK[b.id].g)&&!lookupMap(c.bad,SK[b.id])&&!lookupMap(c.poor,SK[b.id]));
+          const want=SK[opts[0].id];
+          if(near){used.add(near.id);const p=SK[near.id];worse(c.t==='r'?'danger':'poor',`Right medicine, wrong strength or form: you gave ${full(p)}; needed ${full(want)}.`)}
+          else if(lines.length>1||!bag.length)worse('poor',`Missing: ${full(want)}.`);
+        }
+      });
+      bag.filter(it=>!used.has(it.id)).forEach(it=>{const p=SK[it.id],b=lookupMap(c.bad,p),pr=lookupMap(c.poor,p);
+        if(b)worse('danger',b);else if(pr)worse('poor',pr);
+        else if((c.ex||'').split(' ').includes(it.id))notes.push(`${p.name}: a reasonable extra.`);
+        else if(c.t==='r')worse('danger',`${full(p)} is not on the prescription.`);
+        else if(p.rx)worse('poor',`${p.name} is ${p.rx===2?'a controlled drug':'prescription-only'} — can’t be supplied without a prescription.`);
+        else worse(lines.length===1&&used.size===0?'poor':DOWN[g],`${p.name} ${p.s} doesn’t fit this patient’s problem.`)});
+    }
+  }
+  const keys=(c.k||'').split(' ').filter(Boolean);
+  const missed=keys.filter(k=>!k.split('/').some(x=>asked.has(x))).map(k=>k.split('/').map(x=>QNAME[x]||x).join(' or '));
+  if(missed.length&&g==='best'){g='ok';notes.push('Right outcome, but you skipped a key question — that’s luck, not safety.')}
+  const pts=Math.max(0,{best:100,ok:60,poor:25,danger:0}[g]-missed.length*10);
+  return{g,notes,missed,pts};
+}
+function bestText(){
+  const c=cur;
+  if(c.ref)return(c.t==='r'?'Hold the prescription and contact the prescriber. ':'Refer. ')+c.ref;
+  return(c.need||[]).map(l=>{const o=parseLine(l)[0],p=SK[o.id],q=defQ(o);return`${q[0]===q[1]?q[0]:q[0]+'–'+q[1]} ${plural(p.unit,q[1])} of ${full(p)}`}).join(' + ');
+}
+function finish(action){
+  closeAll();clearInterval(soundT);
+  const r=grade(action);results.push({g:r.g,pts:r.pts});idx++;hud();
+  if(save.run){save.run.idx=idx;save.run.results=results.slice();save.run.updated=Date.now()}persist();logResult(r);
+  SFX.play(action==='refer'?'phone':'register');setTimeout(()=>SFX.play(r.g),900);
+  logMsg('me',action==='refer'?(cur.t==='r'?'I need to check this with your prescriber first.':'You need to see a doctor about this.'):'Here you are — I’ll explain how to take these.');
+  const happy=r.g==='best'||r.g==='ok';drawCust(happy?'happy':r.g==='danger'?'angry':'sad');
+  say(happy?'Thank you so much!':r.g==='danger'?'…Are you sure about this?':'Hmm, okay…');
+  const T={best:'EXCELLENT',ok:'ACCEPTABLE',poor:'NOT IDEAL',danger:'UNSAFE'}[r.g];
+  const gave=action==='refer'?(cur.t==='r'?'Held & called prescriber':'Referred'):bag.map(it=>`${it.q} ${plural(SK[it.id].unit,it.q)} ${full(SK[it.id])}`).join(', ');
+  setTimeout(()=>{
+    $('resCard').innerHTML=`<p class="note">You: <b>${esc(gave)}</b></p><div class="grade g-${r.g}">${T}</div>
+    <ul class="notes">${r.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+    ${r.missed.length?`<p style="color:#c8372c;font-weight:700">Key question missed: ${esc(r.missed.join('; '))} (−10 each)</p>`:''}
+    <div class="stats"><div>${r.pts}<small>points</small></div><div>${idx}/${queue.length}<small>patients</small></div></div>
+    <p><b>Best answer:</b> ${esc(bestText())}</p>${cur.math?`<div class="mathbox">${esc(cur.math)}</div>`:''}<p class="note">${esc(cur.l||'')}</p>
+    <button class="big" id="bNext" style="width:100%">${idx>=queue.length?'See level results':'Next patient'}</button>`;
+    $('oRes').classList.add('on');
+  },1000);
+}
+function leave(){
+  $('oRes').classList.remove('on');$('bubble').classList.remove('on');
+  $('scene').classList.add('walking');$('cw').style.transform='translateX(330px)';
+  setTimeout(()=>{$('scene').classList.remove('walking');nextCustomer()},1700);
+}
+function endLevel(){
+  const n=results.length,avg=Math.round(results.reduce((a,r)=>a+r.pts,0)/n),cnt=k=>results.filter(r=>r.g===k).length;
+  const stars=avg>=85?3:avg>=70?2:avg>=50?1:0;
+  const prev=save.lv[L+1];if(!prev||avg>prev.best)save.lv[L+1]={best:avg,stars:Math.max(stars,prev?prev.stars:0)};save.run=null;persist();SFX.play('fanfare');
+  $('resCard').innerHTML=`<h2>Level ${L+1} complete</h2><div class="grade" style="color:#e0a400">${'★'.repeat(stars)+'☆'.repeat(3-stars)}</div>
+  <div class="stats"><div>${avg}%<small>score</small></div><div>${cnt('best')}<small>excellent</small></div><div style="color:${cnt('danger')?'#c8372c':'inherit'}">${cnt('danger')}<small>unsafe</small></div></div>
+  <p>${cnt('danger')?'Every unsafe supply is a patient harmed. Review the key questions you skipped and the cautions on each product.':avg>=85?'Outstanding shift. Ready for the next level.':'Solid work. Replay to push for three stars.'}</p>
+  <div class="row"><button class="big alt" id="bRetry">Replay</button>${L<LEVELS.length-1?'<button class="big" id="bNextLv">Next level</button>':''}</div>
+  <button class="big" id="bToMenu" style="width:100%;margin-top:10px;background:#fff;color:var(--teal);border:2px solid var(--teal);box-shadow:none">Level menu</button>`;
+  $('oRes').classList.add('on');
+}
+function closeAll(){['oLook','oRx','oShelf'].forEach(i=>$(i).classList.remove('on'));$('scene').classList.remove('zoom');$('detail').classList.remove('on')}
+function toMenu(){closeAll();clearInterval(soundT);$('oRes').classList.remove('on');renderMenu();$('menu').classList.add('on')}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,#sceneShelf');if(!t)return;
+  const SND={bRx:'paper',bShelf:'shelf',sceneShelf:'shelf',qPlus:'rattle',qMinus:'minus',dAdd:'bag',bLook:'whoosh',bGive:'',bRefer:'',bSfx:''};
+  const snd=t.dataset.q?'tick':t.dataset.m?'box':t.dataset.c?'tick':t.dataset.rm!=null?'minus':(t.id in SND?SND[t.id]:'click');
+  if(snd&&!(t.disabled))SFX.play(snd);
+  if(t.dataset.close){closeAll();$('oAuth').classList.remove('on');return}
+  if(t.dataset.lv!=null){chooseLevel(+t.dataset.lv);return}
+  if(t.dataset.q){if(!cur||asked.has(t.dataset.q)&&busy)return;const k=t.dataset.q;logMsg('me',t.textContent.replace(/^✓ /,''));const ans=answer(k);asked.add(k);renderQs();say(ans,()=>logMsg('pt',ans));return}
+  if(t.dataset.c){cat=t.dataset.c;document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('on',b===t));renderShelf();$('detail').classList.remove('on');return}
+  if(t.dataset.m){showDetail(t.dataset.m);return}
+  if(t.dataset.rm!=null){bag.splice(+t.dataset.rm,1);renderBag();return}
+  switch(t.id){
+    case'bBegin':$('oRes').classList.remove('on');nextCustomer();break;
+    case'bMenu':toMenu();break;
+    case'bLook':if(!cur)return;$('obsList').innerHTML=(cur.ob||'Nothing unusual').split('|').map(o=>`<li>${esc(o)}</li>`).join('');$('scene').classList.add('zoom');$('oLook').classList.add('on');break;
+    case'bRx':{const r=cur.rx;$('slip').innerHTML=`<div class="top"><span>Harar Health Facility</span><span>℞</span></div><div>Patient: <span class="hand">${esc(r.pt||cur.n)}, ${cur.a} y</span></div><div>Date: <span class="hand">${esc(r.dt||'28/11/2026')}</span></div><div>Diagnosis: <span class="hand">${esc(r.dx)}</span></div><div>Allergies: <span class="hand ${r.al?'al':''}">${esc(r.al||'None known')}</span></div>${r.L.map(l=>`<div class="ln"><span class="hand">${esc(l[0])}</span><br>Sig: <span class="hand">${esc(l[1])}</span><br>Qty: <span class="hand">${esc(l[2])}</span></div>`).join('')}<div style="text-align:right;margin-top:8px"><span class="hand">${esc(r.dr)}</span></div>`;$('oRx').classList.add('on');break}
+    case'bShelf':case'sceneShelf':if(!cur||$('bShelf').disabled)return;$('detail').classList.remove('on');renderShelf();$('oShelf').classList.add('on');break;
+    case'bRefer':if(!cur)return;finish('refer');break;
+    case'bGive':if(bag.length)finish('give');break;
+    case'qMinus':if(selQty>1){selQty--;updQty()}break;
+    case'qPlus':if(selQty<99){selQty++;updQty()}break;
+    case'dBack':$('detail').classList.remove('on');break;
+    case'dAdd':{const ex=bag.find(b=>b.id===sel);if(ex)ex.q=selQty;else bag.push({id:sel,q:selQty});renderBag();$('detail').classList.remove('on');$('oShelf').classList.remove('on');logMsg('sys',`Added ${selQty} ${plural(SK[sel].unit,selQty)} of ${full(SK[sel])} to the bag.`);break}
+    case'bNext':leave();break;
+    case'bRetry':$('oRes').classList.remove('on');startLevel(L);break;
+    case'bNextLv':$('oRes').classList.remove('on');startLevel(L+1);break;
+    case'bToMenu':toMenu();break;
+    case'bSfx':SFX.toggle();sfxBtn();break;
+    case'bCont':case'bResume':resumeLevel();break;
+    case'bRestart':$('oRes').classList.remove('on');startLevel(+t.dataset.i);break;
+    case'bAuth':openAuth('in');break;
+    case'aSwitch':openAuth(authMode==='in'?'up':'in');break;
+    case'aForgot':{const em=$('aEmail').value.trim();if(!em){amsg('Type your email above first.','err');break}
+      sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname}).then(({error})=>amsg(error?error.message:'Password reset link sent — check your email.',error?'err':'okm'));break}
+    case'bOut':sb.auth.signOut().then(()=>{save={lv:{},run:null,updated:0};try{localStorage.removeItem(LKEY)}catch(e){}renderMenu()});break;
+  }
+});
+$('search').addEventListener('input',()=>{renderShelf();$('detail').classList.remove('on')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+renderMenu();
+}
+</script>
+</body>
+</html>
