@@ -136,6 +136,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .cont{width:100%;background:var(--coral);color:#fff;border-radius:14px;padding:12px 14px;font-weight:800;font-size:16px;text-align:left;margin:0 0 12px;box-shadow:0 4px 0 #a8332b;min-height:52px}
 .cont small{display:block;font-weight:700;opacity:.85;font-size:13px}
 #oRes,#oAuth{z-index:30}
+.sub4{margin:12px 0 6px;font:700 12px Silkscreen,monospace;color:var(--teal)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px;min-height:42px;color:var(--ink);text-align:left}
+.opt.on{border-color:var(--teal);background:#e6f3ef;color:var(--teal)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;min-height:40px}
+.chk input{width:20px;height:20px}
+.mixanim{text-align:center;margin:10px 0}
+.spin{transform-origin:60px 60px;animation:spin .5s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.benchadd{margin-top:12px;padding-top:10px;border-top:2px dashed #e2d3b5}
+.dirrow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.dgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:var(--muted)}
+@media(max-width:480px){.dgrid{grid-template-columns:minmax(0,1fr)}}
 .field{width:100%;font:16px Nunito,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink);margin-top:8px}
 .amsg{min-height:20px;font-size:14px;margin:8px 0 0;color:var(--muted)}
 .amsg.err{color:#c8372c;font-weight:700}
@@ -225,6 +239,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <button class="tool hot" id="bRx" hidden>View prescription</button>
     </div>
     <div class="bag" id="bag" hidden></div>
+    <div class="bag" id="bench" hidden style="border-color:#b98d5e;background:#fffaf1"></div>
     <div class="log" id="log"></div>
     <div class="qh">ASK QUESTIONS</div>
     <div class="qs" id="qs"></div>
@@ -243,6 +258,25 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <div class="cats" id="cats"></div></div>
     <div class="slist" id="slist"></div>
     <div class="detail" id="detail"></div>
+  </div></div>
+  <div class="overlay" id="oMix"><div class="card">
+    <button class="x" data-close="1" aria-label="Close">×</button><h2>Mix &amp; label</h2>
+    <div id="mixList"></div>
+    <h4 class="sub4">Equipment</h4><div class="opts" id="mixEq"></div>
+    <h4 class="sub4">Container</h4><div class="opts" id="mixCt"></div>
+    <h4 class="sub4">Label</h4>
+    <label class="chk"><input type="checkbox" id="lbExt"> For external use only</label>
+    <label class="chk"><input type="checkbox" id="lbShake"> Shake well before use</label>
+    <div id="mixAnim" class="mixanim" hidden><svg viewBox="0 0 120 120" width="110" height="110" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#f1e7c8" stroke="#b98d5e" stroke-width="6"/><g class="spin"><path d="M60 60 L60 22 M60 60 L93 79 M60 60 L27 79" stroke="#5c4632" stroke-width="7" stroke-linecap="round"/></g><circle cx="60" cy="60" r="7" fill="#5c4632"/></svg><p class="note">Mixing…</p></div>
+    <p class="amsg err" id="mixMsg"></p>
+    <button class="big" id="bMixGo" style="width:100%">Mix &amp; add to bag</button>
+  </div></div>
+  <div class="overlay" id="oDir"><div class="card">
+    <button class="x" data-close="1" aria-label="Close">×</button><h2>Directions</h2>
+    <p class="note">Tell the patient how to use each item. These go on the label.</p>
+    <div id="dirList"></div>
+    <p class="amsg err" id="dirMsg"></p>
+    <button class="big go" id="bDirGo" style="width:100%">Confirm &amp; hand over</button>
   </div></div>
   <div class="overlay" id="oRes"><div class="card" id="resCard"></div></div>
   <div class="overlay" id="oAuth"><div class="card">
@@ -277,12 +311,23 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 <script src="cases1.js"></script>
 <script src="cases2.js"></script>
 <script src="cases3.js"></script>
+<script src="cases4.js"></script>
+<script src="dosing.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SK={};
-SKUS.forEach(([id,g,f,s,unit,content,rxo])=>{const gi=G[g];SK[id]={id,g,f,s,unit,content,rx:rxo==null?gi[2]:rxo,name:gi[0],cat:gi[1],col:gi[3],use:gi[4],warn:gi[5],form:FORMS[f]||f}});
+SKUS.forEach(([id,g,f,s,unit,content,rxo,bu])=>{const gi=G[g];SK[id]={id,g,f,s,unit,content,rx:rxo==null?gi[2]:rxo,name:gi[0],cat:gi[1],col:gi[3],use:gi[4],warn:gi[5],form:FORMS[f]||f,bu:bu||({tab:'tablets',dt:'tablets',chew:'tablets',ec:'tablets',sr:'tablets',sl:'tablets',cap:'capsules',cream:'g',oint:'g',gel:'g',base:'g',pow:'g',cry:'g'}[f]||'mL')}});
+const EQ=[['slab','Ointment slab & spatula'],['mortar','Mortar & pestle'],['mixer','Electric ointment mixer'],['cyl','Measuring cylinder & stirring rod'],['bath','Water bath (fusion: melt & stir)']],EQN=Object.fromEntries(EQ);
+const CONT=[['jar','Ointment jar'],['amber','Plain amber bottle (oral liquids)'],['fluted','Fluted amber bottle (external liquids)'],['dropper','Dropper bottle'],['plastic','Plastic bottle']],CTN=Object.fromEntries(CONT);
+const RTN=Object.fromEntries(ROUTES);
+const FREQ=[[0,'Once only (single dose)'],[1,'Once a day'],[2,'Twice a day'],[3,'3 times a day'],[4,'4 times a day'],[5,'5 times a day'],[6,'6 times a day']];
+const pl2=(u,n)=>n==1||u==='mL'||u.includes(' in each')?u.replace(/^(spray|drop)/,m=>n==1?m:m+'s'):u==='suppository'?'suppositories':u+'s';
+function dirText(e,u){const[a,b,f1,f2,r]=e;const d=a===b?a:a+'–'+b;const fr=f2===0?'once only':f1===f2?(f1===1?'once a day':f1+' times a day'):(f1===0?'once, up to '+f2+' times a day':f1+'–'+f2+' times a day');return`${d} ${pl2(u,b)}, ${fr}, ${(RTN[r.split('|')[0]]||r).toLowerCase()}`}
+function expDir(it){if(it.cmp)return cur.cmp&&cur.cmp.dir;const k=(L+1)+':'+cur.n;return(DOSE_CASE[k]&&DOSE_CASE[k][it.id])||DOSE[it.id]}
+function doseUnit(it){return it.cmp?(cur.cmp&&cur.cmp.du)||'dose':(DOSE_UNIT[SK[it.id].f]||'dose')}
+function itemName(it){return it.cmp?it.n:full(SK[it.id])}
 const full=p=>`${p.name} ${p.s} ${p.form}`;
 const plural=(u,n)=>n===1?u:(u==='box'?'boxes':u+'s');
 const QS=[['sym','What symptoms are you having?'],['who','Who is it for — age and weight?'],['dur','How long has this been going on?'],['all','Any allergies to medicines?'],['med','Taking any other medicines?'],['cond','Any medical conditions?'],['preg','Pregnant or breastfeeding?'],['red','Any other worrying symptoms?'],['alc','Do you drink alcohol?'],['job','Do you drive or operate machinery?'],['prev','Tried anything already?']];
@@ -355,6 +400,7 @@ const SFX=(()=>{let ctx=null,nb=null,on=true;
     ok:t=>[523,784].forEach((f,i)=>tone(f,t+i*.12,.26,'triangle',.13)),
     poor:t=>{tone(330,t,.18,'triangle',.13);tone(294,t+.18,.32,'triangle',.13)},
     danger:t=>{tone(220,t,.26,'square',.07,180);tone(160,t+.26,.45,'square',.07,110)},
+    mix:t=>{for(let i=0;i<6;i++){noise(t+i*.26,.3,{type:'lowpass',f:500+i*40,q:4,vol:.12,a:.08});tone(90,t+i*.26,.28,'sawtooth',.03,110)}},
     fanfare:t=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,t+i*.12,.32,'triangle',.14))
   };
   return{play(n){if(!on||!S[n])return;const c=ac();if(!c)return;try{S[n](c.currentTime+.01)}catch(e){}},isOn:()=>on,toggle(){on=!on;try{localStorage.setItem('rxsfx',on?'1':'0')}catch(e){}if(on)this.play('tick');return on}};
@@ -439,6 +485,7 @@ $('aForm').addEventListener('submit',async e=>{
   }catch(err){amsg(err.message||'Something went wrong.','err')}
   $('aGo').disabled=false;
 });
+let bench=[],mixEq=null,mixCt=null,dirs=null;
 let L=0,queue=[],idx=0,results=[],cur=null,asked=new Set(),bag=[],sel=null,selQty=1,cat='All',soundT=null,busy=false,typeT=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 $('packs').innerHTML=[66,102,138,174].map((y,r)=>Array.from({length:11},(_,i)=>`<use href="#pk" x="${274+i*11}" y="${y+18}" fill="${SKUS[(r*29+i*7)%SKUS.length]?G[SKUS[(r*29+i*7)%SKUS.length][1]][3]:'#999'}"/>`).join('')).join('');
@@ -508,13 +555,18 @@ function renderQs(){
 }
 function renderBag(){
   const b=$('bag');b.hidden=!bag.length;$('bGive').hidden=!bag.length;
-  b.innerHTML='<h4>BAG FOR PATIENT</h4>'+bag.map((it,i)=>{const p=SK[it.id];return`<div class="bi"><i class="sw" style="background:${p.col}"></i><span><b>${it.q} ${plural(p.unit,it.q)}</b> · ${esc(full(p))}</span><button data-rm="${i}" aria-label="Remove">✕</button></div>`}).join('');
+  b.innerHTML='<h4>BAG FOR PATIENT</h4>'+bag.map((it,i)=>{if(it.cmp)return`<div class="bi"><i class="sw" style="background:#b98d5e"></i><span><b>Compounded</b> · ${esc(it.n)}<br><span class="note">${esc(CTN[it.ct])}${it.ext?' · External use only':''}${it.sh?' · Shake well':''}</span></span><button data-rm="${i}" aria-label="Remove">✕</button></div>`;const p=SK[it.id];return`<div class="bi"><i class="sw" style="background:${p.col}"></i><span><b>${it.q} ${plural(p.unit,it.q)}</b> · ${esc(full(p))}</span><button data-rm="${i}" aria-label="Remove">✕</button></div>`}).join('');
   $('bGive').textContent=`Hand over (${bag.length})`;
+  renderBench();
+}
+function renderBench(){
+  const b=$('bench');const on=!!(cur&&cur.cmp);b.hidden=!on;if(!on)return;
+  b.innerHTML='<h4>COMPOUNDING BENCH</h4>'+(bench.length?bench.map((x,i)=>{const p=SK[x.id];return`<div class="bi"><i class="sw" style="background:${p.col}"></i><span><b>${x.amt} ${esc(p.bu)}</b> · ${esc(p.name)}</span><button data-rb="${i}" aria-label="Remove">✕</button></div>`}).join('')+'<button class="big" id="bMix" style="width:100%;margin-top:8px">Mix &amp; label →</button>':'<p class="note" style="margin:4px 0">Weigh ingredients from the shelf onto the bench (Compounding section), then mix.</p>');
 }
 function nextCustomer(){
   if(idx>=queue.length){endLevel();return}
   cur=Object.assign({},queue[idx]);cur.t=cur.t||'o';cur.look=lookFor(cur.n,cur.x,cur.a);cur.pose=cur.p||(cur.t==='r'?'paper':'down');
-  asked=new Set();bag=[];renderBag();
+  asked=new Set();bag=[];bench=[];mixEq=null;mixCt=null;dirs=null;renderBag();
   $('log').innerHTML='';$('bubble').classList.remove('on');
   $('pName').textContent=cur.n+' · '+cur.a+(cur.kl?' (+ '+cur.kl+')':'');
   $('pTag').textContent=cur.t==='r'?'PRESCRIPTION':'OTC REQUEST';$('pTag').className='tag'+(cur.t==='r'?' rx':'');
@@ -538,7 +590,8 @@ function showDetail(id){
   const p=SK[id];sel=id;const inBag=bag.find(b=>b.id===id);selQty=inBag?inBag.q:1;
   $('detail').innerHTML=`<h4>${esc(p.name)}</h4><p><b>${esc(p.s)}</b> ${esc(p.form)} — ${esc(p.unit)} of ${esc(p.content)} · <b>${p.rx===2?'Controlled drug':p.rx?'Prescription-only':'Over the counter'}</b></p><p><b>Use:</b> ${esc(p.use)}</p><p><b>Caution:</b> ${esc(p.warn)}</p>
   <div class="qty"><button id="qMinus" aria-label="Less">−</button><b id="qVal">${selQty}</b><button id="qPlus" aria-label="More">+</button><span id="qLab"></span></div>
-  <div class="row"><button class="big alt" id="dBack">Back</button><button class="big" id="dAdd">${inBag?'Update bag':'Add to bag'}</button></div>`;
+  <div class="row"><button class="big alt" id="dBack">Back</button><button class="big" id="dAdd">${inBag?'Update bag':'Add to bag'}</button></div>
+  ${cur&&cur.cmp?`<div class="benchadd"><b>Or weigh it onto the compounding bench</b><div class="row" style="margin-top:6px"><input class="field" id="bAmt" type="number" inputmode="decimal" step="any" min="0" placeholder="Amount" style="margin:0;flex:1"><span style="font-weight:800;min-width:70px">${esc(p.bu)}</span></div><button class="big" id="dBench" style="width:100%;margin-top:8px;background:#b98d5e;box-shadow:0 4px 0 #7a5a38">Add to bench</button></div>`:''}`;
   updQty();$('detail').classList.add('on');
 }
 function updQty(){const p=SK[sel];$('qVal').textContent=selQty;$('qLab').textContent=`${plural(p.unit,selQty)} · ${p.content} each`}
@@ -548,43 +601,93 @@ const ORD={best:0,ok:1,poor:2,danger:3},DOWN={best:'ok',ok:'poor',poor:'poor',da
 function parseLine(l){return l.split('|').map(s=>{const[id,q,g]=s.split(':');let qr=null;if(q){const m=q.split('-').map(Number);qr=[m[0],m[1]||m[0]]}return{id,q:qr,g:g||'best'}})}
 function defQ(o){return o.q||(cur.t==='r'?[1,1]:[1,2])}
 function lookupMap(m,p){return m&&(m[p.id]||m[p.g])}
+function gradeCmp(it,worse,notes){
+  const c=cur,C=c.cmp,given=Object.assign({},it.ing);
+  for(const key in C.ing){
+    const alts=key.split('|'),req=C.ing[key],id=alts.find(x=>given[x]!=null),nm=alts.map(x=>SK[x].name).join(' or '),qs=(C.qs||[]).includes(key);
+    if(!id){worse('poor',`Missing ${nm}.`);continue}
+    const v=given[id];delete given[id];const u=SK[id].bu,diff=Math.abs(v-req)/req;
+    if(diff>(qs?0.1:0.05)&&Math.abs(v-req)>0.02){
+      if(!qs&&v/req>=1.5)worse('danger',`${SK[id].name}: ${v} ${u} is about ${(v/req).toFixed(1)}× the ${req} ${u} needed — far too strong.`);
+      else worse('poor',`${SK[id].name}: you used ${v} ${u}; the formula needs ${req} ${u}.`);
+    }
+  }
+  Object.keys(given).forEach(id=>{const p=SK[id],b=lookupMap(c.bad,p);worse(b?'danger':'poor',b||`${p.name} isn’t part of this formula.`)});
+  if(C.m.includes(it.eq)){}else if((C.mo||[]).includes(it.eq))worse('ok',`${EQN[it.eq]} works, but ${EQN[C.m[0]]} is the better choice here.`);
+  else worse('poor',`${EQN[it.eq]} isn’t suitable for this preparation — use ${C.m.map(x=>EQN[x]).join(' or ')}.`);
+  if(it.ct===C.c||(C.co||[]).includes(it.ct)){}
+  else if(C.ext&&it.ct==='amber'&&C.c!=='jar')worse('poor','An external liquid in a plain oral bottle can be swallowed by mistake — use a fluted bottle.');
+  else if(!C.ext&&C.c==='amber')worse('poor','Oral liquids go in a plain amber bottle.');
+  else worse('ok',`Better container: ${CTN[C.c]}.`);
+  if(C.ext&&!it.ext)worse('poor','Missing the “For external use only” label.');
+  if(!C.ext&&it.ext)worse('poor','This is taken by mouth — an “External use only” label is wrong and dangerous.');
+  if(C.sh&&!it.sh)worse('ok','Add “Shake well before use” — it’s a suspension.');
+}
+function gradeDirs(worse,notes){
+  if(!dirs)return;
+  bag.forEach((it,i)=>{
+    const e=expDir(it),g=dirs[i];if(!e||!g)return;
+    const[dmin,dmax,fmin,fmax,route]=e,rs=route.split('|'),nm=it.cmp?it.n:SK[it.id].name,u=doseUnit(it);
+    if(!rs.includes(g.r)){
+      const ext=['topical','eye','nasal','vaginal','rectal','ear','mouth'],inj=['IV','IM','SC'];
+      const bad=(ext.includes(rs[0])&&(g.r==='oral'||inj.includes(g.r)))||(rs[0]==='oral'&&inj.includes(g.r))||(inj.includes(rs[0])&&g.r==='oral');
+      worse(bad?'danger':'poor',`${nm}: route should be ${RTN[rs[0]].toLowerCase()}, not ${RTN[g.r].toLowerCase()}.`);
+    }
+    const tox=!it.cmp&&DOSE_TOX.includes(SK[it.id].g);
+    const over=g.d>dmax+1e-9||(fmax>0&&g.f>fmax)||(fmax===0&&g.f>1);
+    const under=g.d<dmin-1e-9||(fmin>0&&g.f<fmin);
+    if(over){const daily=g.d*Math.max(g.f,1),maxD=dmax*Math.max(fmax,1);
+      worse(tox&&daily>maxD?'danger':'poor',`${nm}: ${g.d} ${pl2(u,g.d)} ${g.f===0?'once':g.f+'× a day'} is too much — correct is ${dirText(e,u)}.`)}
+    else if(fmax===0&&g.f===1)worse('ok',`${nm} is a single dose, not a daily one.`);
+    else if(under)worse('ok',`${nm}: under-dosed — correct is ${dirText(e,u)}.`);
+  });
+}
 function grade(action){
   const c=cur,notes=[];let g='best';
   const worse=(ng,n)=>{if(ORD[ng]>ORD[g])g=ng;if(n)notes.push(n)};
+  const cmpIt=bag.find(b=>b.cmp),items=bag.filter(b=>!b.cmp);
   if(c.ref){
     if(action==='refer'){notes.push(c.ref)}
     else{
       if(!bag.length)worse('poor','Nothing was supplied, but it needed referral.');
-      bag.forEach(it=>{const p=SK[it.id],b=lookupMap(c.bad,p),pr=lookupMap(c.poor,p);if(b)worse('danger',b);else if(pr)worse('poor',pr);else worse('poor',`${p.name}: ${c.t==='r'?'shouldn’t have been dispensed':'not appropriate here'}.`)});
+      items.forEach(it=>{const p=SK[it.id],b=lookupMap(c.bad,p),pr=lookupMap(c.poor,p);if(b)worse('danger',b);else if(pr)worse('poor',pr);else worse('poor',`${p.name}: ${c.t==='r'?'shouldn’t have been dispensed':'not appropriate here'}.`)});
+      if(cmpIt)worse(c.cmpBad?'danger':'poor',c.cmpBad||c.cmpPoor||'This prescription should have been held, not compounded.');
       worse('poor','What was needed: '+c.ref);
     }
   }else{
     const lines=(c.need||[]).map(parseLine);
     if(action==='refer'){
       if(c.refOk){g='ok';notes.push(c.refOk)}else worse('poor',c.t==='r'?'Nothing was wrong with this prescription — the patient left without treatment.':'This could have been managed safely at the counter.');
+    }else if(c.cmp&&cmpIt){
+      gradeCmp(cmpIt,worse,notes);
+      if(bag.filter(b=>b.cmp).length>1)worse('ok','You made more than one batch.');
+      const readyIds=lines.flat().map(o=>o.id);
+      items.forEach(it=>{const p=SK[it.id],b=lookupMap(c.bad,p);if(b)worse('danger',b);else if(readyIds.includes(it.id))worse('ok','You gave both the compounded and the ready-made product — one is enough.');else worse('danger',`${full(p)} is not on the prescription.`)});
     }else{
+      if(c.cmp&&!lines.length)worse('poor',`This had to be compounded on the bench: ${c.cmp.n}.`);
       const used=new Set();
       lines.forEach(opts=>{
-        let hit=null;for(const o of opts){const it=bag.find(b=>b.id===o.id&&!used.has(b.id));if(it){hit=[o,it];break}}
+        let hit=null;for(const o of opts){const it=items.find(b=>b.id===o.id&&!used.has(b.id));if(it){hit=[o,it];break}}
         if(hit){const[o,it]=hit;used.add(it.id);const q=defQ(o),p=SK[it.id];let lg=o.g;
           if(lg==='ok')notes.push(`${p.name} ${p.s}: acceptable, but not the best choice.`);
           if(it.q<q[0]){lg='poor';notes.push(`Short supply of ${p.name} ${p.s}: gave ${it.q} ${plural(p.unit,it.q)}, needed ${q[0]}.`)}
           else if(it.q>q[1]){lg=DOWN[lg];notes.push(`Over-supply of ${p.name} ${p.s}: gave ${it.q}, only ${q[1]} needed.`)}
           worse(lg);
         }else{
-          const gens=opts.map(o=>SK[o.id]&&SK[o.id].g);const near=bag.find(b=>!used.has(b.id)&&gens.includes(SK[b.id].g)&&!lookupMap(c.bad,SK[b.id])&&!lookupMap(c.poor,SK[b.id]));
+          const gens=opts.map(o=>SK[o.id]&&SK[o.id].g);const near=items.find(b=>!used.has(b.id)&&gens.includes(SK[b.id].g)&&!lookupMap(c.bad,SK[b.id])&&!lookupMap(c.poor,SK[b.id]));
           const want=SK[opts[0].id];
           if(near){used.add(near.id);const p=SK[near.id];worse(c.t==='r'?'danger':'poor',`Right medicine, wrong strength or form: you gave ${full(p)}; needed ${full(want)}.`)}
-          else if(lines.length>1||!bag.length)worse('poor',`Missing: ${full(want)}.`);
+          else if(lines.length>1||!items.length)worse('poor',c.cmp?`Compound it on the bench, or give ${full(want)}.`:`Missing: ${full(want)}.`);
         }
       });
-      bag.filter(it=>!used.has(it.id)).forEach(it=>{const p=SK[it.id],b=lookupMap(c.bad,p),pr=lookupMap(c.poor,p);
+      items.filter(it=>!used.has(it.id)).forEach(it=>{const p=SK[it.id],b=lookupMap(c.bad,p),pr=lookupMap(c.poor,p);
         if(b)worse('danger',b);else if(pr)worse('poor',pr);
         else if((c.ex||'').split(' ').includes(it.id))notes.push(`${p.name}: a reasonable extra.`);
         else if(c.t==='r')worse('danger',`${full(p)} is not on the prescription.`);
         else if(p.rx)worse('poor',`${p.name} is ${p.rx===2?'a controlled drug':'prescription-only'} — can’t be supplied without a prescription.`);
         else worse(lines.length===1&&used.size===0?'poor':DOWN[g],`${p.name} ${p.s} doesn’t fit this patient’s problem.`)});
     }
+    if(action!=='refer')gradeDirs(worse,notes);
   }
   const keys=(c.k||'').split(' ').filter(Boolean);
   const missed=keys.filter(k=>!k.split('/').some(x=>asked.has(x))).map(k=>k.split('/').map(x=>QNAME[x]||x).join(' or '));
@@ -595,7 +698,11 @@ function grade(action){
 function bestText(){
   const c=cur;
   if(c.ref)return(c.t==='r'?'Hold the prescription and contact the prescriber. ':'Refer. ')+c.ref;
-  return(c.need||[]).map(l=>{const o=parseLine(l)[0],p=SK[o.id],q=defQ(o);return`${q[0]===q[1]?q[0]:q[0]+'–'+q[1]} ${plural(p.unit,q[1])} of ${full(p)}`}).join(' + ');
+  const withDir=c.t==='o'||c.cmp;
+  const ready=(c.need||[]).map(l=>{const o=parseLine(l)[0],p=SK[o.id],q=defQ(o);const e=withDir&&((DOSE_CASE[(L+1)+':'+c.n]||{})[o.id]||DOSE[o.id]);return`${q[0]===q[1]?q[0]:q[0]+'–'+q[1]} ${plural(p.unit,q[1])} of ${full(p)}${e?` — ${dirText(e,DOSE_UNIT[p.f]||'dose')}`:''}`}).join(' + ');
+  if(c.cmp){const C=c.cmp;const f=Object.entries(C.ing).map(([k,v])=>`${k.split('|').map(x=>SK[x].name).join(' or ')} ${v} ${SK[k.split('|')[0]].bu}`).join(', ');
+    return`Compound ${C.n}: ${f}. Equipment: ${C.m.map(x=>EQN[x]).join(' or ')}. Container: ${CTN[C.c]}.${C.ext?' Label “For external use only”.':''}${C.sh?' Label “Shake well”.':''} Directions: ${dirText(C.dir,C.du)}.${ready?' Ready-made alternative: '+ready+'.':''}`}
+  return ready;
 }
 function finish(action){
   closeAll();clearInterval(soundT);
@@ -606,7 +713,7 @@ function finish(action){
   const happy=r.g==='best'||r.g==='ok';drawCust(happy?'happy':r.g==='danger'?'angry':'sad');
   say(happy?'Thank you so much!':r.g==='danger'?'…Are you sure about this?':'Hmm, okay…');
   const T={best:'EXCELLENT',ok:'ACCEPTABLE',poor:'NOT IDEAL',danger:'UNSAFE'}[r.g];
-  const gave=action==='refer'?(cur.t==='r'?'Held & called prescriber':'Referred'):bag.map(it=>`${it.q} ${plural(SK[it.id].unit,it.q)} ${full(SK[it.id])}`).join(', ');
+  const gave=action==='refer'?(cur.t==='r'?'Held & called prescriber':'Referred'):bag.map((it,i)=>{const d=dirs&&dirs[i];const base=it.cmp?it.n:`${it.q} ${plural(SK[it.id].unit,it.q)} ${full(SK[it.id])}`;return d?`${base} (${d.d} ${pl2(doseUnit(it),d.d)}, ${d.f===0?'once only':d.f+'× a day'}, ${RTN[d.r].toLowerCase()})`:base}).join('; ');
   setTimeout(()=>{
     $('resCard').innerHTML=`<p class="note">You: <b>${esc(gave)}</b></p><div class="grade g-${r.g}">${T}</div>
     <ul class="notes">${r.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
@@ -616,6 +723,38 @@ function finish(action){
     <button class="big" id="bNext" style="width:100%">${idx>=queue.length?'See level results':'Next patient'}</button>`;
     $('oRes').classList.add('on');
   },1000);
+}
+/* ---------- compounding bench & directions ---------- */
+function openMix(){
+  if(!bench.length)return;
+  const tot={g:0,mL:0,other:[]};bench.forEach(x=>{const u=SK[x.id].bu;if(u==='g')tot.g+=x.amt;else if(u==='mL')tot.mL+=x.amt;else tot.other.push(`${x.amt} ${u}`)});
+  $('mixList').innerHTML=bench.map(x=>`<div class="bi"><i class="sw" style="background:${SK[x.id].col}"></i><span><b>${x.amt} ${esc(SK[x.id].bu)}</b> · ${esc(SK[x.id].name)}</span></div>`).join('')+`<p class="note">Total: ${[tot.g?+tot.g.toFixed(2)+' g':'',tot.mL?+tot.mL.toFixed(2)+' mL':''].concat(tot.other).filter(Boolean).join(' + ')}</p>`;
+  $('mixEq').innerHTML=EQ.map(([k,l])=>`<button class="opt${mixEq===k?' on':''}" data-eq="${k}">${esc(l)}</button>`).join('');
+  $('mixCt').innerHTML=CONT.map(([k,l])=>`<button class="opt${mixCt===k?' on':''}" data-ct="${k}">${esc(l)}</button>`).join('');
+  $('mixMsg').textContent='';$('mixAnim').hidden=true;$('bMixGo').disabled=false;$('oMix').classList.add('on');
+}
+function doMix(){
+  if(!mixEq||!mixCt){$('mixMsg').textContent='Choose the equipment and the container first.';return}
+  $('bMixGo').disabled=true;$('mixAnim').hidden=false;$('mixAnim').dataset.eq=mixEq;SFX.play('mix');
+  setTimeout(()=>{
+    const ing={};bench.forEach(x=>ing[x.id]=+((ing[x.id]||0)+x.amt).toFixed(4));
+    bag.push({cmp:1,q:1,n:cur.cmp?cur.cmp.n:'Compounded preparation',ing,eq:mixEq,ct:mixCt,ext:$('lbExt').checked,sh:$('lbShake').checked});
+    bench=[];mixEq=null;mixCt=null;$('lbExt').checked=false;$('lbShake').checked=false;
+    $('oMix').classList.remove('on');renderBag();SFX.play('bag');logMsg('sys','Compounded, labelled and added to the bag.');
+  },1700);
+}
+function openDir(){
+  dirs=null;
+  $('dirList').innerHTML=bag.map((it,i)=>{const u=doseUnit(it);return`<div class="dirrow"><b>${esc(itemName(it))}</b>
+    <div class="dgrid"><label>Dose<span class="row" style="gap:6px;flex-wrap:nowrap"><input class="field" type="number" inputmode="decimal" step="any" min="0" id="dd${i}" style="margin:0"><span class="note" style="white-space:nowrap">${esc(pl2(u,2))}</span></span></label>
+    <label>How often<select class="field" id="df${i}" style="margin:0"><option value="">Choose…</option>${FREQ.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
+    <label>Route<select class="field" id="dr${i}" style="margin:0"><option value="">Choose…</option>${ROUTES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label></div></div>`}).join('');
+  $('dirMsg').textContent='';$('oDir').classList.add('on');
+}
+function confirmDir(){
+  const out=[];for(let i=0;i<bag.length;i++){const d=parseFloat($('dd'+i).value),f=$('df'+i).value,r=$('dr'+i).value;
+    if(!(d>0)||f===''||!r){$('dirMsg').textContent='Fill in the dose, how often and the route for every item.';return}out.push({d,f:+f,r})}
+  dirs=out;$('oDir').classList.remove('on');finish('give');
 }
 function leave(){
   $('oRes').classList.remove('on');$('bubble').classList.remove('on');
@@ -633,13 +772,13 @@ function endLevel(){
   <button class="big" id="bToMenu" style="width:100%;margin-top:10px;background:#fff;color:var(--teal);border:2px solid var(--teal);box-shadow:none">Level menu</button>`;
   $('oRes').classList.add('on');
 }
-function closeAll(){['oLook','oRx','oShelf'].forEach(i=>$(i).classList.remove('on'));$('scene').classList.remove('zoom');$('detail').classList.remove('on')}
+function closeAll(){['oLook','oRx','oShelf','oMix','oDir'].forEach(i=>$(i).classList.remove('on'));$('scene').classList.remove('zoom');$('detail').classList.remove('on')}
 function toMenu(){closeAll();clearInterval(soundT);$('oRes').classList.remove('on');renderMenu();$('menu').classList.add('on')}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,#sceneShelf');if(!t)return;
-  const SND={bRx:'paper',bShelf:'shelf',sceneShelf:'shelf',qPlus:'rattle',qMinus:'minus',dAdd:'bag',bLook:'whoosh',bGive:'',bRefer:'',bSfx:''};
+  const SND={bGive:'',bMixGo:'',dBench:'box',bMix:'shelf',bDirGo:'',bRx:'paper',bShelf:'shelf',sceneShelf:'shelf',qPlus:'rattle',qMinus:'minus',dAdd:'bag',bLook:'whoosh',bGive:'',bRefer:'',bSfx:''};
   const snd=t.dataset.q?'tick':t.dataset.m?'box':t.dataset.c?'tick':t.dataset.rm!=null?'minus':(t.id in SND?SND[t.id]:'click');
   if(snd&&!(t.disabled))SFX.play(snd);
   if(t.dataset.close){closeAll();$('oAuth').classList.remove('on');return}
@@ -648,6 +787,9 @@ document.addEventListener('click',e=>{
   if(t.dataset.c){cat=t.dataset.c;document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('on',b===t));renderShelf();$('detail').classList.remove('on');return}
   if(t.dataset.m){showDetail(t.dataset.m);return}
   if(t.dataset.rm!=null){bag.splice(+t.dataset.rm,1);renderBag();return}
+  if(t.dataset.rb!=null){bench.splice(+t.dataset.rb,1);renderBench();return}
+  if(t.dataset.eq){mixEq=t.dataset.eq;document.querySelectorAll('#mixEq .opt').forEach(b=>b.classList.toggle('on',b===t));return}
+  if(t.dataset.ct){mixCt=t.dataset.ct;document.querySelectorAll('#mixCt .opt').forEach(b=>b.classList.toggle('on',b===t));return}
   switch(t.id){
     case'bBegin':$('oRes').classList.remove('on');nextCustomer();break;
     case'bMenu':toMenu();break;
@@ -655,7 +797,11 @@ document.addEventListener('click',e=>{
     case'bRx':{const r=cur.rx;$('slip').innerHTML=`<div class="top"><span>Harar Health Facility</span><span>℞</span></div><div>Patient: <span class="hand">${esc(r.pt||cur.n)}, ${cur.a} y</span></div><div>Date: <span class="hand">${esc(r.dt||'28/11/2026')}</span></div><div>Diagnosis: <span class="hand">${esc(r.dx)}</span></div><div>Allergies: <span class="hand ${r.al?'al':''}">${esc(r.al||'None known')}</span></div>${r.L.map(l=>`<div class="ln"><span class="hand">${esc(l[0])}</span><br>Sig: <span class="hand">${esc(l[1])}</span><br>Qty: <span class="hand">${esc(l[2])}</span></div>`).join('')}<div style="text-align:right;margin-top:8px"><span class="hand">${esc(r.dr)}</span></div>`;$('oRx').classList.add('on');break}
     case'bShelf':case'sceneShelf':if(!cur||$('bShelf').disabled)return;$('detail').classList.remove('on');renderShelf();$('oShelf').classList.add('on');break;
     case'bRefer':if(!cur)return;finish('refer');break;
-    case'bGive':if(bag.length)finish('give');break;
+    case'bGive':if(bag.length){if(cur.t==='o'||cur.cmp){SFX.play('paper');openDir()}else finish('give')}break;
+    case'bDirGo':confirmDir();break;
+    case'bMix':openMix();break;
+    case'bMixGo':doMix();break;
+    case'dBench':{const v=parseFloat($('bAmt').value);if(!(v>0)){$('bAmt').focus();break}const ex=bench.find(x=>x.id===sel);if(ex)ex.amt=+(ex.amt+v).toFixed(4);else bench.push({id:sel,amt:v});renderBench();$('detail').classList.remove('on');$('oShelf').classList.remove('on');logMsg('sys',`Weighed ${v} ${SK[sel].bu} of ${SK[sel].name} onto the bench.`);break}
     case'qMinus':if(selQty>1){selQty--;updQty()}break;
     case'qPlus':if(selQty<99){selQty++;updQty()}break;
     case'dBack':$('detail').classList.remove('on');break;

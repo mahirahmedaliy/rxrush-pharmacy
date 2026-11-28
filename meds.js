@@ -1,7 +1,7 @@
 /* Rx Rush catalogue. G: generic -> [name, category, rx(0 OTC,1 Rx,2 controlled), colour, use, caution]
    SKU: [id, generic, form, strength, unit, pack content, rx override] */
-window.FORMS={tab:'tablets',cap:'capsules',dt:'dispersible tablets',chew:'chewable tablets',ec:'gastro-resistant tablets',sr:'prolonged-release tablets',susp:'oral suspension',syr:'syrup',sol:'oral solution',drops:'oral drops',supp:'suppositories',inj:'injection',iv:'IV infusion',cream:'cream',oint:'ointment',gel:'gel',lot:'lotion',inh:'inhaler',neb:'nebules',nspray:'nasal spray',ndrops:'nasal drops',eye:'eye drops',eyeo:'eye ointment',sach:'oral powder sachet',vtab:'vaginal tablet',pen:'prefilled pen',psy:'prefilled syringe',auto:'auto-injector',sl:'sublingual tablets',ogel:'oral gel'};
-window.CATS=['Pain & fever','Antibiotics','Antivirals & antifungals','Malaria & worms','Stomach & gut','Allergy & cough','Respiratory & steroids','Heart & blood','Diabetes & thyroid','Mental health','Epilepsy & neuro','Women’s health','Skin','Eye','HIV & TB','Emergency'];
+window.FORMS={tab:'tablets',cap:'capsules',dt:'dispersible tablets',chew:'chewable tablets',ec:'gastro-resistant tablets',sr:'prolonged-release tablets',susp:'oral suspension',syr:'syrup',sol:'oral solution',drops:'oral drops',supp:'suppositories',inj:'injection',iv:'IV infusion',cream:'cream',oint:'ointment',gel:'gel',lot:'lotion',inh:'inhaler',neb:'nebules',nspray:'nasal spray',ndrops:'nasal drops',eye:'eye drops',eyeo:'eye ointment',sach:'oral powder sachet',vtab:'vaginal tablet',pen:'prefilled pen',psy:'prefilled syringe',auto:'auto-injector',sl:'sublingual tablets',ogel:'oral gel',base:'ointment base',pow:'powder',cry:'crystals',liq:'liquid'};
+window.CATS=['Pain & fever','Antibiotics','Antivirals & antifungals','Malaria & worms','Stomach & gut','Allergy & cough','Respiratory & steroids','Heart & blood','Diabetes & thyroid','Mental health','Epilepsy & neuro','Women’s health','Skin','Eye','HIV & TB','Emergency','Compounding'];
 window.G={
 pcm:['Paracetamol','Pain & fever',0,'#e9473f','Pain and fever. Gentle on the stomach; few interactions.','Adults max 4 g/24 h. Liver disease, alcohol. Don’t double up with combination products.'],
 ibu:['Ibuprofen','Pain & fever',0,'#d6336c','NSAID for pain, fever, inflammation, period pain.','Avoid: ulcer/bleeding, anticoagulants, kidney disease, heart failure, NSAID-sensitive asthma, pregnancy ≥20 weeks. Interacts with lithium, ACE inhibitors, diuretics.'],
@@ -130,6 +130,31 @@ tet:['Tetracycline (eye)','Eye',0,'#f76707','Bacterial conjunctivitis, trachoma.
 hyp:['Hypromellose (artificial tears)','Eye',0,'#74c0fc','Dry eyes.','—'],
 crm:['Sodium cromoglicate','Eye',0,'#a5d8ff','Allergic conjunctivitis.','Remove soft lenses.'],
 tld:['Tenofovir/lamivudine/dolutegravir','HIV & TB',1,'#2f9e44','First-line HIV treatment, one tablet daily.','Dolutegravir: separate from antacids, calcium, iron. With rifampicin dolutegravir must be doubled to 50 mg twice daily.'],
+wsp:['White soft paraffin','Compounding',0,'#f1e7c8','Greasy ointment base (vaseline). Occlusive emollient.','Weigh by grams.'],
+emo:['Emulsifying ointment','Compounding',0,'#efe3c3','Ointment base that washes off with water.','Weigh by grams.'],
+aqc:['Aqueous cream','Compounding',0,'#f3f0e6','Light cream base and diluent for creams.','Not as a leave-on emollient for eczema in children (irritant).'],
+wfat:['Wool fat (anhydrous lanolin)','Compounding',0,'#e9d58f','Ointment base component; absorbs water.','Rare lanolin allergy.'],
+hpar:['Hard paraffin','Compounding',0,'#dcdcd2','Stiffening agent — melt with the fusion method.','Melting point ~55 °C: needs a water bath.'],
+csa:['Cetostearyl alcohol','Compounding',0,'#e6e1d1','Emulsifier/stiffener for bases — melt with the fusion method.','—'],
+sacp:['Salicylic acid','Compounding',0,'#d0ebff','Keratolytic powder for scaly skin, warts, fungal preparations.','Salicylism if applied to large areas, especially in children.'],
+bza:['Benzoic acid','Compounding',0,'#c5f6fa','Antifungal powder (Whitfield’s).','Irritant to broken skin.'],
+sulp:['Precipitated sulfur','Compounding',0,'#ffec99','Scabies (5–10%) for infants and pregnancy; acne.','Smell; can irritate.'],
+ctar:['Coal tar solution','Compounding',0,'#495057','Psoriasis and chronic eczema.','Stains; photosensitivity; not on broken skin.'],
+gvc:['Gentian violet (crystal violet)','Compounding',0,'#7048e8','Antiseptic paint 0.5–1% aqueous.','Stains; avoid on ulcerated mucosa.'],
+kmn:['Potassium permanganate','Compounding',0,'#862e9c','Crystals for 1 in 10,000 soaks (weeping skin).','Caustic: never apply crystals or strong solutions; keep away from children.'],
+calp:['Calamine','Compounding',0,'#ffc9c9','Powder for calamine lotion.','—'],
+znp:['Zinc oxide','Compounding',0,'#f8f9fa','Powder for pastes, lotions, barrier ointments.','—'],
+bent:['Bentonite','Compounding',0,'#ced4da','Suspending agent for lotions.','—'],
+scit:['Sodium citrate','Compounding',0,'#e9ecef','Dispersing agent in calamine lotion.','—'],
+lphen:['Liquefied phenol','Compounding',0,'#ff8787','Antipruritic/preservative in calamine lotion.','Corrosive concentrate — measure carefully.'],
+glyc:['Glycerol','Compounding',0,'#e7f5ff','Humectant/vehicle.','—'],
+water:['Purified water','Compounding',0,'#a5d8ff','Vehicle; used to make up to volume.','—'],
+nahco:['Sodium bicarbonate 8.4%','Compounding',0,'#99e9f2','Vehicle that protects omeprazole from acid degradation.','—'],
+syrp:['Syrup BP','Compounding',0,'#ffd8a8','Sweet oral vehicle.','Sugar content.'],
+mcv:['Methylcellulose 1% suspending vehicle','Compounding',0,'#d3f9d8','Oral suspending vehicle for crushed tablets.','—'],
+ment:['Menthol','Compounding',0,'#c3fae8','Cooling antipruritic (0.5–2% in creams).','Not on infants’ faces.'],
+chx:['Chlorhexidine gluconate 5%','Compounding',0,'#ffa8a8','Concentrate — dilute 1 in 100 for 0.05% wound wash.','Never use the concentrate undiluted on wounds.'],
+h2o6:['Hydrogen peroxide 6% (20 vol)','Compounding',0,'#e3fafc','Dilute 1:1 for 3% wound/skin cleansing.','Store in amber; releases oxygen.'],
 rhze:['Rifampicin/isoniazid/pyrazinamide/ethambutol','HIV & TB',1,'#c92a2a','TB intensive phase (fixed-dose combination).','Rifampicin: enzyme inducer (pill, warfarin, dolutegravir). Hepatotoxicity: jaundice = stop and refer. Orange urine.']
 };
 window.SKUS=[
@@ -233,5 +258,13 @@ window.SKUS=[
 ['cal','cal','lot','8%','bottle','100 mL'],['bpo25','bpo','gel','2.5%','tube','30 g'],['bpo5','bpo','gel','5%','tube','30 g'],
 ['ssd','ssd','cream','1%','tube','50 g'],['wfo','wfo','oint','6%/3%','tube','30 g'],['zno','zno','cream','15%','tube','50 g'],
 ['chleye','chl','eye','0.5%','bottle','10 mL'],['chloint','chl','eyeo','1%','tube','4 g'],['teteye','tet','eyeo','1%','tube','5 g'],['tears','hyp','eye','0.3%','bottle','10 mL'],['crmeye','crm','eye','2%','bottle','10 mL'],
+['wsp','wsp','base','BP','tub','500 g',null,'g'],['emo','emo','base','BP','tub','500 g',null,'g'],['aqc','aqc','base','BP','tub','500 g',null,'g'],
+['wfat','wfat','base','BP','tub','250 g',null,'g'],['hpar','hpar','base','BP','block','250 g',null,'g'],['csa','csa','base','BP','tub','250 g',null,'g'],
+['sacp','sacp','pow','BP','jar','100 g',null,'g'],['bza','bza','pow','BP','jar','100 g',null,'g'],['sulp','sulp','pow','BP','jar','250 g',null,'g'],
+['ctar','ctar','liq','BP','bottle','100 mL',null,'mL'],['gvc','gvc','pow','BP','jar','25 g',null,'g'],['kmn','kmn','cry','BP','jar','100 g',null,'g'],
+['calp','calp','pow','BP','jar','250 g',null,'g'],['znp','znp','pow','BP','jar','250 g',null,'g'],['bent','bent','pow','BP','jar','250 g',null,'g'],['scit','scit','pow','BP','jar','100 g',null,'g'],
+['lphen','lphen','liq','BP','bottle','25 mL',null,'mL'],['glyc','glyc','liq','BP','bottle','500 mL',null,'mL'],['water','water','liq','Ph. Eur.','bottle','1000 mL',null,'mL'],
+['nahco','nahco','liq','8.4%','bottle','100 mL',null,'mL'],['syrp','syrp','liq','BP','bottle','500 mL',null,'mL'],['mcv','mcv','liq','1%','bottle','500 mL',null,'mL'],
+['ment','ment','cry','BP','jar','25 g',null,'g'],['chx','chx','liq','5% concentrate','bottle','500 mL',null,'mL'],['h2o6','h2o6','liq','6% (20 vol)','bottle','200 mL',null,'mL'],
 ['tld','tld','tab','300/300/50 mg','bottle','30 tablets'],['rhze','rhze','tab','150/75/400/275 mg','strip','28 tablets']
 ];

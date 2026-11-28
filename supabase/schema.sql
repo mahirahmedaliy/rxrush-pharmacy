@@ -43,7 +43,7 @@ create policy "update own progress" on public.progress for update using (auth.ui
 create table if not exists public.case_results (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
-  level int not null check (level between 1 and 10),
+  level int not null check (level between 1 and 30),
   case_name text,
   grade text check (grade in ('best','ok','poor','danger')),
   points int check (points between 0 and 100),
