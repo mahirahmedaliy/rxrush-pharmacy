@@ -245,6 +245,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <h2 id="aTitle">Sign in</h2>
     <p class="note" id="aSub">Your progress is saved to your account so you can continue on any device.</p>
     <form id="aForm" autocomplete="on">
+      <input class="field" id="aName" type="text" placeholder="Your name — e.g. Dr John or John" autocomplete="name" maxlength="40" hidden>
       <input class="field" id="aEmail" type="email" placeholder="Email" autocomplete="email" required>
       <input class="field" id="aPass" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required>
       <input class="field" id="aPass2" type="password" placeholder="Confirm password" autocomplete="new-password" minlength="6" hidden>
@@ -388,34 +389,43 @@ function setSync(s){syncState=s;renderAcct()}
 function renderAcct(){
   const a=$('acct');
   if(!sb){a.innerHTML='<span>Guest mode — progress is saved on this device.</span>';return}
-  a.innerHTML=user?`<span>Signed in as <b>${esc(user.email)}</b><br><small>${esc(syncState||'Saved to your account')}</small></span><button class="ghost" id="bOut">Sign out</button>`
+  const nm=profile&&profile.display_name;
+  a.innerHTML=user?`<span>Welcome, <b>${esc(nm||user.email)}</b> <button class="linkbtn" id="bName" style="color:#ffd76a;min-height:32px">${nm?'edit name':'add your name'}</button><br><small>${esc(syncState||'Saved to your account')}</small></span>${profile&&profile.is_admin?'<a href="admin.html" style="background:#ffc94a;color:#1d2423;border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none">Admin dashboard</a>':''}<button class="ghost" id="bOut">Sign out</button>`
     :'<span>Playing as guest — progress saved on this device only.</span><button id="bAuth">Sign in / Create account</button>';
 }
+let profile=null;
+async function loadProfile(){if(!sb||!user)return;const{data}=await sb.from('profiles').select('display_name,is_pro,is_admin').eq('id',user.id).maybeSingle();profile=data||null;renderAcct()}
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
-    const was=user&&user.id;user=session?session.user:null;
-    if(user&&user.id!==was)pullCloud();
+    const was=user&&user.id;user=session?session.user:null;if(!user)profile=null;
+    if(user&&user.id!==was){pullCloud();setTimeout(loadProfile,0)}
     if(ev==='PASSWORD_RECOVERY')openAuth('reset');
     renderAcct();
   });
 }
 let authMode='in';
 function openAuth(m){
-  authMode=m;const T={in:['Sign in','Sign in','New here?','Create an account'],up:['Create account','Create account','Already have an account?','Sign in'],reset:['Set a new password','Save new password','','']}[m];
-  $('aTitle').textContent=T[0];$('aGo').textContent=T[1];$('aSwitchTxt').textContent=T[2];$('aSwitch').textContent=T[3];$('aSwitch').hidden=m==='reset';$('aForgot').hidden=m!=='in';
-  $('aEmail').hidden=m==='reset';$('aEmail').required=m!=='reset';$('aPass').autocomplete=m==='in'?'current-password':'new-password';
-  $('aPass2').hidden=m==='in';$('aPass2').required=m!=='in';$('aPass2').value='';
+  authMode=m;const T={in:['Sign in','Sign in','New here?','Create an account'],up:['Create account','Create account','Already have an account?','Sign in'],reset:['Set a new password','Save new password','',''],name:['Your name','Save name','','']}[m];
+  $('aTitle').textContent=T[0];$('aGo').textContent=T[1];$('aSwitchTxt').textContent=T[2];$('aSwitch').textContent=T[3];$('aSwitch').hidden=m==='reset'||m==='name';$('aForgot').hidden=m!=='in';
+  $('aSub').textContent=m==='name'?'This is how you’ll appear in the game — e.g. Dr John or John.':'Your progress is saved to your account so you can continue on any device.';
+  const showName=m==='up'||m==='name',showPass=m!=='name';
+  $('aName').hidden=!showName;$('aName').required=showName;if(m==='name')$('aName').value=(profile&&profile.display_name)||'';
+  $('aEmail').hidden=m==='reset'||m==='name';$('aEmail').required=m==='in'||m==='up';$('aPass').autocomplete=m==='in'?'current-password':'new-password';
+  $('aPass').hidden=!showPass;$('aPass').required=showPass;
+  $('aPass2').hidden=m==='in'||m==='name';$('aPass2').required=m==='up'||m==='reset';$('aPass2').value='';
   $('aMsg').textContent='';$('aMsg').className='amsg';$('oAuth').classList.add('on');
 }
 function amsg(t,cls){$('aMsg').textContent=t;$('aMsg').className='amsg '+(cls||'')}
 $('aForm').addEventListener('submit',async e=>{
-  e.preventDefault();const email=$('aEmail').value.trim(),password=$('aPass').value;
-  if(authMode!=='in'&&password!==$('aPass2').value){amsg('The two passwords don’t match.','err');$('aPass2').focus();return}
+  e.preventDefault();const email=$('aEmail').value.trim(),password=$('aPass').value,dname=$('aName').value.trim().replace(/\s+/g,' ');
+  if((authMode==='up'||authMode==='name')&&dname.length<2){amsg('Please enter your name (at least 2 letters).','err');$('aName').focus();return}
+  if((authMode==='up'||authMode==='reset')&&password!==$('aPass2').value){amsg('The two passwords don’t match.','err');$('aPass2').focus();return}
   if(!sb){amsg('Accounts are unavailable right now — your progress is still saved on this device.','err');return}
   $('aGo').disabled=true;amsg('Please wait…');
   try{
     if(authMode==='in'){const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;amsg('Signed in.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),500)}
-    else if(authMode==='up'){const{data,error}=await sb.auth.signUp({email,password});if(error)throw error;
+    else if(authMode==='name'){const{error}=await sb.from('profiles').update({display_name:dname}).eq('id',user.id);if(error)throw error;profile=Object.assign(profile||{},{display_name:dname});renderAcct();amsg('Saved.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),500)}
+    else if(authMode==='up'){const{data,error}=await sb.auth.signUp({email,password,options:{data:{display_name:dname}}});if(error)throw error;
       let ok=!!data.session;
       if(!ok){const r=await sb.auth.signInWithPassword({email,password});ok=!r.error}
       if(!ok)throw new Error('Account created, but sign-in is waiting on email confirmation. Please try signing in again shortly.');
@@ -653,6 +663,7 @@ document.addEventListener('click',e=>{
     case'bCont':case'bResume':resumeLevel();break;
     case'bRestart':$('oRes').classList.remove('on');startLevel(+t.dataset.i);break;
     case'bAuth':openAuth('in');break;
+    case'bName':openAuth('name');break;
     case'aSwitch':openAuth(authMode==='in'?'up':'in');break;
     case'aForgot':{const em=$('aEmail').value.trim();if(!em){amsg('Type your email above first.','err');break}
       sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname}).then(({error})=>amsg(error?error.message:'Password reset link sent — check your email.',error?'err':'okm'));break}
