@@ -247,6 +247,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <form id="aForm" autocomplete="on">
       <input class="field" id="aEmail" type="email" placeholder="Email" autocomplete="email" required>
       <input class="field" id="aPass" type="password" placeholder="Password (at least 6 characters)" autocomplete="current-password" minlength="6" required>
+      <input class="field" id="aPass2" type="password" placeholder="Confirm password" autocomplete="new-password" minlength="6" hidden>
       <p class="amsg" id="aMsg" role="status"></p>
       <button class="big" id="aGo" type="submit" style="width:100%;margin-top:8px">Sign in</button>
     </form>
@@ -403,16 +404,22 @@ function openAuth(m){
   authMode=m;const T={in:['Sign in','Sign in','New here?','Create an account'],up:['Create account','Create account','Already have an account?','Sign in'],reset:['Set a new password','Save new password','','']}[m];
   $('aTitle').textContent=T[0];$('aGo').textContent=T[1];$('aSwitchTxt').textContent=T[2];$('aSwitch').textContent=T[3];$('aSwitch').hidden=m==='reset';$('aForgot').hidden=m!=='in';
   $('aEmail').hidden=m==='reset';$('aEmail').required=m!=='reset';$('aPass').autocomplete=m==='in'?'current-password':'new-password';
+  $('aPass2').hidden=m==='in';$('aPass2').required=m!=='in';$('aPass2').value='';
   $('aMsg').textContent='';$('aMsg').className='amsg';$('oAuth').classList.add('on');
 }
 function amsg(t,cls){$('aMsg').textContent=t;$('aMsg').className='amsg '+(cls||'')}
 $('aForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!sb)return;const email=$('aEmail').value.trim(),password=$('aPass').value;
+  e.preventDefault();const email=$('aEmail').value.trim(),password=$('aPass').value;
+  if(authMode!=='in'&&password!==$('aPass2').value){amsg('The two passwords don’t match.','err');$('aPass2').focus();return}
+  if(!sb){amsg('Accounts are unavailable right now — your progress is still saved on this device.','err');return}
   $('aGo').disabled=true;amsg('Please wait…');
   try{
     if(authMode==='in'){const{error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;amsg('Signed in.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),500)}
-    else if(authMode==='up'){const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
-      if(data.session){amsg('Account created — your progress is now saved to it.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),900)}else amsg('Check your email to confirm your account, then sign in.','okm')}
+    else if(authMode==='up'){const{data,error}=await sb.auth.signUp({email,password});if(error)throw error;
+      let ok=!!data.session;
+      if(!ok){const r=await sb.auth.signInWithPassword({email,password});ok=!r.error}
+      if(!ok)throw new Error('Account created, but sign-in is waiting on email confirmation. Please try signing in again shortly.');
+      amsg('Account created — your progress is now saved to it.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),900)}
     else{const{error}=await sb.auth.updateUser({password});if(error)throw error;amsg('Password updated.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),700)}
   }catch(err){amsg(err.message||'Something went wrong.','err')}
   $('aGo').disabled=false;
