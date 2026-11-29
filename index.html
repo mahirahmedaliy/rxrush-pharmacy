@@ -146,6 +146,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .mixanim{text-align:center;margin:10px 0}
 .spin{transform-origin:60px 60px;animation:spin .5s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.box{position:relative}
+.box.sel{outline:3px solid var(--teal);outline-offset:-1px;background:#eef8f5}
+.box.sel::after{content:"✓";position:absolute;top:18px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.shelfbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--paper);border-top:2px solid var(--line)}
+.shelfbar b{flex:1;min-width:90px}
+.shelfbar .big{flex:none;min-height:46px;padding:0 14px}
+.labrx{background:#fffef6;border:1px solid #d8d2b8;border-radius:8px;padding:8px 10px;font-size:14px;margin-bottom:4px}
+.labrow{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:6px 0}
+.labrow .sw{width:10px;height:34px;border-radius:3px;flex:none}
+.labrow span.nm{flex:1;font-weight:700;font-size:14px;line-height:1.2}
+.labrow input{width:92px;margin:0;padding:8px}
+.labrow .u{font-weight:800;min-width:56px;font-size:13px}
+.labrow button{background:#f3ece0;border-radius:8px;min-width:36px;min-height:36px;font-weight:800;color:var(--muted)}
 .benchadd{margin-top:12px;padding-top:10px;border-top:2px dashed #e2d3b5}
 .dirrow{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
 .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
@@ -258,19 +271,25 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <input class="search" id="search" placeholder="Search name, strength or use" autocomplete="off">
       <div class="cats" id="cats"></div></div>
     <div class="slist" id="slist"></div>
+    <div class="shelfbar" id="shelfBar" hidden></div>
     <div class="detail" id="detail"></div>
   </div></div>
-  <div class="overlay" id="oMix"><div class="card">
-    <button class="x" data-close="1" aria-label="Close">×</button><h2>Mix &amp; label</h2>
-    <div id="mixList"></div>
-    <h4 class="sub4">Equipment</h4><div class="opts" id="mixEq"></div>
-    <h4 class="sub4">Container</h4><div class="opts" id="mixCt"></div>
-    <h4 class="sub4">Label</h4>
-    <label class="chk"><input type="checkbox" id="lbExt"> For external use only</label>
-    <label class="chk"><input type="checkbox" id="lbShake"> Shake well before use</label>
-    <div id="mixAnim" class="mixanim" hidden><svg viewBox="0 0 120 120" width="110" height="110" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#f1e7c8" stroke="#b98d5e" stroke-width="6"/><g class="spin"><path d="M60 60 L60 22 M60 60 L93 79 M60 60 L27 79" stroke="#5c4632" stroke-width="7" stroke-linecap="round"/></g><circle cx="60" cy="60" r="7" fill="#5c4632"/></svg><p class="note">Mixing…</p></div>
-    <p class="amsg err" id="mixMsg"></p>
-    <button class="big" id="bMixGo" style="width:100%">Mix &amp; add to bag</button>
+  <div class="overlay" id="oLab"><div class="card">
+    <button class="x" data-close="1" aria-label="Close">×</button><h2>Compounding lab</h2>
+    <div class="labrx" id="labRx"></div>
+    <h4 class="sub4">1 · Weigh &amp; measure</h4><div id="labList"></div>
+    <button class="tool" id="bLabAdd" style="margin-top:6px">+ Add more from the shelf</button>
+    <h4 class="sub4">2 · Procedure</h4><div class="opts" id="labEq"></div>
+    <div id="labAnim" class="mixanim" hidden><svg viewBox="0 0 120 120" width="110" height="110" aria-hidden="true"><circle cx="60" cy="60" r="44" fill="#f1e7c8" stroke="#b98d5e" stroke-width="6"/><g class="spin"><path d="M60 60 L60 22 M60 60 L93 79 M60 60 L27 79" stroke="#5c4632" stroke-width="7" stroke-linecap="round"/></g><circle cx="60" cy="60" r="7" fill="#5c4632"/></svg><p class="note">Mixing…</p></div>
+    <p class="amsg err" id="labMsg"></p>
+    <button class="big" id="bLabMix" style="width:100%;margin-top:8px">Mix</button>
+    <div id="labPack" hidden>
+      <p class="amsg okm" id="labDone"></p>
+      <h4 class="sub4">3 · Pack &amp; label</h4><div class="opts" id="labCt"></div>
+      <label class="chk"><input type="checkbox" id="lbExt"> For external use only</label>
+      <label class="chk"><input type="checkbox" id="lbShake"> Shake well before use</label>
+      <button class="big go" id="bLabPack" style="width:100%;margin-top:8px">Pack &amp; add to bag</button>
+    </div>
   </div></div>
   <div class="overlay" id="oDir"><div class="card">
     <button class="x" data-close="1" aria-label="Close">×</button><h2>Directions</h2>
@@ -321,7 +340,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const SK={};
 SKUS.forEach(([id,g,f,s,unit,content,rxo,bu])=>{const gi=G[g];SK[id]={id,g,f,s,unit,content,rx:rxo==null?gi[2]:rxo,name:gi[0],cat:gi[1],col:gi[3],use:gi[4],warn:gi[5],form:FORMS[f]||f,bu:bu||({tab:'tablets',dt:'tablets',chew:'tablets',ec:'tablets',sr:'tablets',sl:'tablets',cap:'capsules',cream:'g',oint:'g',gel:'g',base:'g',pow:'g',cry:'g'}[f]||'mL')}});
 const EQ=[['slab','Ointment slab & spatula'],['mortar','Mortar & pestle'],['mixer','Electric ointment mixer'],['cyl','Measuring cylinder & stirring rod'],['bath','Water bath (fusion: melt & stir)']],EQN=Object.fromEntries(EQ);
-const CONT=[['jar','Ointment jar'],['amber','Plain amber bottle (oral liquids)'],['fluted','Fluted amber bottle (external liquids)'],['dropper','Dropper bottle'],['plastic','Plastic bottle']],CTN=Object.fromEntries(CONT);
+const CONT=[['jar','Ointment jar'],['tube','Ointment tube'],['amber','Plain amber bottle (oral liquids)'],['fluted','Fluted amber bottle (external liquids)'],['dropper','Dropper bottle'],['plastic','Plastic bottle']],CTN=Object.fromEntries(CONT);
 const RTN=Object.fromEntries(ROUTES);
 const FREQ=[[0,'Once only (single dose)'],[1,'Once a day'],[2,'Twice a day'],[3,'3 times a day'],[4,'4 times a day'],[5,'5 times a day'],[6,'6 times a day']];
 const pl2=(u,n)=>n==1||u==='mL'||u.includes(' in each')?u.replace(/^(spray|drop)/,m=>n==1?m:m+'s'):u==='suppository'?'suppositories':u+'s';
@@ -486,7 +505,9 @@ $('aForm').addEventListener('submit',async e=>{
   }catch(err){amsg(err.message||'Something went wrong.','err')}
   $('aGo').disabled=false;
 });
-let bench=[],mixEq=null,mixCt=null,dirs=null;
+let bench=[],mixEq=null,mixCt=null,dirs=null,labSel=new Set(),labMixed=null;
+const labCtx=()=>!!(cur&&(cur.cmp||L===10));
+function cmpName(){if(cur.cmp)return cur.cmp.n;const l=cur.rx&&cur.rx.L[0];return l?`${l[0]}${l[2]&&l[2]!=='—'?' '+l[2]:''}`:'Compounded preparation'}
 let L=0,queue=[],idx=0,results=[],cur=null,asked=new Set(),bag=[],sel=null,selQty=1,cat='All',soundT=null,busy=false,typeT=null;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 $('packs').innerHTML=[66,102,138,174].map((y,r)=>Array.from({length:11},(_,i)=>`<use href="#pk" x="${274+i*11}" y="${y+18}" fill="${SKUS[(r*29+i*7)%SKUS.length]?G[SKUS[(r*29+i*7)%SKUS.length][1]][3]:'#999'}"/>`).join('')).join('');
@@ -561,13 +582,13 @@ function renderBag(){
   renderBench();
 }
 function renderBench(){
-  const b=$('bench');const on=!!(cur&&cur.cmp);b.hidden=!on;if(!on)return;
-  b.innerHTML='<h4>COMPOUNDING BENCH</h4>'+(bench.length?bench.map((x,i)=>{const p=SK[x.id];return`<div class="bi"><i class="sw" style="background:${p.col}"></i><span><b>${x.amt} ${esc(p.bu)}</b> · ${esc(p.name)}</span><button data-rb="${i}" aria-label="Remove">✕</button></div>`}).join('')+'<button class="big" id="bMix" style="width:100%;margin-top:8px">Mix &amp; label →</button>':'<p class="note" style="margin:4px 0">Weigh ingredients from the shelf onto the bench (Compounding section), then mix.</p>');
+  const b=$('bench');const on=labCtx();b.hidden=!on;if(!on)return;
+  b.innerHTML='<h4>COMPOUNDING LAB</h4>'+(bench.length?bench.map((x,i)=>{const p=SK[x.id];return`<div class="bi"><i class="sw" style="background:${p.col}"></i><span><b>${x.amt?x.amt+' '+esc(p.bu):'not weighed'}</b> · ${esc(p.name)}</span><button data-rb="${i}" aria-label="Remove">✕</button></div>`}).join('')+'<button class="big" id="bMix" style="width:100%;margin-top:8px">Open lab →</button>':'<p class="note" style="margin:4px 0">On the shelf, tap every ingredient you need (they get a ✓), then tap <b>Take to lab</b>.</p>');
 }
 function nextCustomer(){
   if(idx>=queue.length){endLevel();return}
   cur=Object.assign({},queue[idx]);cur.t=cur.t||'o';cur.look=lookFor(cur.n,cur.x,cur.a);cur.pose=cur.p||(cur.t==='r'?'paper':'down');
-  asked=new Set();bag=[];bench=[];mixEq=null;mixCt=null;dirs=null;renderBag();
+  asked=new Set();bag=[];bench=[];mixEq=null;mixCt=null;dirs=null;labSel=new Set();labMixed=null;renderBag();
   $('log').innerHTML='';$('bubble').classList.remove('on');
   $('pName').textContent=cur.n+' · '+cur.a+(cur.kl?' (+ '+cur.kl+')':'');
   $('pTag').textContent=cur.t==='r'?'PRESCRIPTION':'OTC REQUEST';$('pTag').className='tag'+(cur.t==='r'?' rx':'');
@@ -585,20 +606,25 @@ function renderShelf(){
   const q=$('search').value.trim().toLowerCase();
   const list=Object.values(SK).filter(p=>(cat==='All'||p.cat===cat)&&(!q||(p.name+' '+p.s+' '+p.form+' '+p.use+' '+p.cat).toLowerCase().includes(q)));
   const groups=CATS.map(c=>[c,list.filter(p=>p.cat===c).sort((a,b)=>a.name.localeCompare(b.name))]).filter(g=>g[1].length);
-  $('slist').innerHTML=groups.length?groups.map(([c,ps])=>`<div class="shelfrow"><h3>${esc(c)} · ${ps.length}</h3><div class="boxes">${ps.map(p=>`<button class="box" data-m="${p.id}" style="--c:${p.col}"><span class="st"></span><span class="nm">${esc(p.name)}</span><span class="sg">${esc(p.s)}</span><span class="fm">${esc(p.form)} · ${esc(p.content)}</span><span class="bd${p.cat==='Compounding'?' i':p.rx===2?' c':p.rx?' r':''}">${p.cat==='Compounding'?'INGREDIENT':p.rx===2?'CONTROLLED':p.rx?'Rx ONLY':'OTC'}</span></button>`).join('')}</div></div>`).join(''):'<p class="note" style="padding:20px">Nothing on the shelf matches that.</p>';
+  $('slist').innerHTML=groups.length?groups.map(([c,ps])=>`<div class="shelfrow"><h3>${esc(c)} · ${ps.length}</h3><div class="boxes">${ps.map(p=>`<button class="box${labCtx()&&labSel.has(p.id)?' sel':''}" data-m="${p.id}" style="--c:${p.col}"><span class="st"></span><span class="nm">${esc(p.name)}</span><span class="sg">${esc(p.s)}</span><span class="fm">${esc(p.form)} · ${esc(p.content)}</span><span class="bd${p.cat==='Compounding'?' i':p.rx===2?' c':p.rx?' r':''}">${p.cat==='Compounding'?'INGREDIENT':p.rx===2?'CONTROLLED':p.rx?'Rx ONLY':'OTC'}</span></button>`).join('')}</div></div>`).join(''):'<p class="note" style="padding:20px">Nothing on the shelf matches that.</p>';
+  renderShelfBar();
+}
+function renderShelfBar(){
+  const bar=$('shelfBar');if(!labCtx()){bar.hidden=true;return}
+  const n=labSel.size;bar.hidden=false;
+  if(!n){bar.innerHTML='<span class="note">Tap each ingredient you need — they get a ✓ — then take them to the lab.</span>';return}
+  const one=n===1?SK[[...labSel][0]]:null;
+  bar.innerHTML=`<b>${n} selected</b>${one?'<button class="big alt" id="bSelInfo">Details</button>':''}${one&&one.cat!=='Compounding'?'<button class="big alt" id="bReady">Dispense ready-made</button>':''}<button class="big" id="bTakeLab" style="background:#b98d5e;box-shadow:0 4px 0 #7a5a38">Take to lab →</button>`;
 }
 function showDetail(id){
   const p=SK[id];sel=id;const inBag=bag.find(b=>b.id===id);selQty=inBag?inBag.q:1;
-  const isIng=p.cat==='Compounding',cmp=!!(cur&&cur.cmp);
+  const isIng=p.cat==='Compounding',lab=labCtx();
   const head=`<h4>${esc(p.name)}</h4><p><b>${esc(p.s)}</b> ${esc(p.form)} — ${esc(p.unit)} of ${esc(p.content)} · <b>${isIng?'Compounding ingredient':p.rx===2?'Controlled drug':p.rx?'Prescription-only':'Over the counter'}</b></p><p><b>Use:</b> ${esc(p.use)}</p><p><b>Caution:</b> ${esc(p.warn)}</p>`;
-  const benchUI=`<div class="row" style="margin-top:8px"><input class="field" id="bAmt" type="number" inputmode="decimal" step="any" min="0" placeholder="Amount" style="margin:0;flex:1"><span style="font-weight:800;min-width:70px">${esc(p.bu)}</span></div>
-    <div class="row"><button class="big alt" id="dBack">Back</button><button class="big" id="dBench" style="background:#b98d5e;box-shadow:0 4px 0 #7a5a38">Weigh onto bench</button></div>`;
   const bagUI=`<div class="qty"><button id="qMinus" aria-label="Less">−</button><b id="qVal">${selQty}</b><button id="qPlus" aria-label="More">+</button><span id="qLab"></span></div>
-    <div class="row"><button class="big alt" id="dBack">Back</button><button class="big" id="dAdd">${inBag?'Update bag':'Add to bag'}</button></div>`;
+    <div class="row"><button class="big alt" id="dBack">Back</button><button class="big" id="dAdd">${inBag?'Update bag':lab?'Dispense ready-made':'Add to bag'}</button></div>`;
   let body;
-  if(isIng&&!cmp)body=`<p class="note">Raw ingredient — it can’t be handed to a patient. It’s used on the compounding bench in the Compounding Lab level.</p><div class="row"><button class="big alt" id="dBack">Back</button></div>`;
-  else if(isIng)body=`<p class="note">Weigh it onto the bench. Everything on the bench is mixed into <b>one</b> product with one label.</p>`+benchUI;
-  else if(cmp)body=`<p class="note"><b>Compound it:</b> weigh onto the bench to mix with the other ingredients.</p>`+benchUI+`<div class="benchadd"><b>Or dispense it ready-made</b>${bagUI.replace('<button class="big alt" id="dBack">Back</button>','')}</div>`;
+  if(isIng&&!lab)body=`<p class="note">Raw ingredient — it can’t be handed to a patient. It’s used in the Compounding Lab level.</p><div class="row"><button class="big alt" id="dBack">Back</button></div>`;
+  else if(isIng)body=`<p class="note">Select it on the shelf (✓) and take it to the lab, where you weigh and mix it with the other ingredients into one product.</p><div class="row"><button class="big alt" id="dBack">Back</button></div>`;
   else body=bagUI;
   $('detail').innerHTML=head+body;
   if($('qVal'))updQty();$('detail').classList.add('on');
@@ -624,7 +650,7 @@ function gradeCmp(it,worse,notes){
   Object.keys(given).forEach(id=>{const p=SK[id],b=lookupMap(c.bad,p);worse(b?'danger':'poor',b||`${p.name} isn’t part of this formula.`)});
   if(C.m.includes(it.eq)){}else if((C.mo||[]).includes(it.eq))worse('ok',`${EQN[it.eq]} works, but ${EQN[C.m[0]]} is the better choice here.`);
   else worse('poor',`${EQN[it.eq]} isn’t suitable for this preparation — use ${C.m.map(x=>EQN[x]).join(' or ')}.`);
-  if(it.ct===C.c||(C.co||[]).includes(it.ct)){}
+  if(it.ct===C.c||(C.co||[]).includes(it.ct)||(C.c==='jar'&&it.ct==='tube')){}
   else if(C.ext&&it.ct==='amber'&&C.c!=='jar')worse('poor','An external liquid in a plain oral bottle can be swallowed by mistake — use a fluted bottle.');
   else if(!C.ext&&C.c==='amber')worse('poor','Oral liquids go in a plain amber bottle.');
   else worse('ok',`Better container: ${CTN[C.c]}.`);
@@ -734,23 +760,31 @@ function finish(action){
   },1000);
 }
 /* ---------- compounding bench & directions ---------- */
-function openMix(){
-  if(!bench.length)return;
-  const tot={g:0,mL:0,other:[]};bench.forEach(x=>{const u=SK[x.id].bu;if(u==='g')tot.g+=x.amt;else if(u==='mL')tot.mL+=x.amt;else tot.other.push(`${x.amt} ${u}`)});
-  $('mixList').innerHTML=bench.map(x=>`<div class="bi"><i class="sw" style="background:${SK[x.id].col}"></i><span><b>${x.amt} ${esc(SK[x.id].bu)}</b> · ${esc(SK[x.id].name)}</span></div>`).join('')+`<p class="note">Total: ${[tot.g?+tot.g.toFixed(2)+' g':'',tot.mL?+tot.mL.toFixed(2)+' mL':''].concat(tot.other).filter(Boolean).join(' + ')}</p>`;
-  $('mixEq').innerHTML=EQ.map(([k,l])=>`<button class="opt${mixEq===k?' on':''}" data-eq="${k}">${esc(l)}</button>`).join('');
-  $('mixCt').innerHTML=CONT.map(([k,l])=>`<button class="opt${mixCt===k?' on':''}" data-ct="${k}">${esc(l)}</button>`).join('');
-  $('mixMsg').textContent='';$('mixAnim').hidden=true;$('bMixGo').disabled=false;$('oMix').classList.add('on');
+const MIXDONE={slab:'Levigated into one smooth ointment.',mixer:'Mixed into one smooth, even preparation.',mortar:'Triturated into one smooth mix.',cyl:'Dissolved and made up to volume.',bath:'Melted together and stirred until set.'};
+function openLab(){
+  if(!bench.length){logMsg('sys','Select ingredients on the shelf first.');return}
+  const r=cur.rx;$('labRx').innerHTML=r?r.L.map(l=>`<b>${esc(l[0])}</b> — ${esc(l[2])}<br><span class="note">${esc(l[1])}</span>`).join('<br>'):'';
+  $('labList').innerHTML=bench.map((x,i)=>{const p=SK[x.id];return`<div class="labrow"><i class="sw" style="background:${p.col}"></i><span class="nm">${esc(p.name)}</span><input class="field amtin" type="number" inputmode="decimal" step="any" min="0" data-i="${i}" value="${x.amt||''}" placeholder="0"><span class="u">${esc(p.bu)}</span><button data-lrm="${i}" aria-label="Remove">✕</button></div>`}).join('');
+  $('labEq').innerHTML=EQ.map(([k,l])=>`<button class="opt${mixEq===k?' on':''}" data-eq="${k}">${esc(l)}</button>`).join('');
+  $('labCt').innerHTML=CONT.map(([k,l])=>`<button class="opt${mixCt===k?' on':''}" data-ct="${k}">${esc(l)}</button>`).join('');
+  $('labMsg').textContent='';$('labAnim').hidden=true;$('bLabMix').disabled=false;
+  $('labPack').hidden=!labMixed;$('bLabMix').textContent=labMixed?'Mix again':'Mix';if(labMixed)$('labDone').textContent='✓ '+MIXDONE[labMixed.eq];
+  $('oLab').classList.add('on');
 }
-function doMix(){
-  if(!mixEq||!mixCt){$('mixMsg').textContent='Choose the equipment and the container first.';return}
-  $('bMixGo').disabled=true;$('mixAnim').hidden=false;$('mixAnim').dataset.eq=mixEq;SFX.play('mix');
-  setTimeout(()=>{
-    const ing={};bench.forEach(x=>ing[x.id]=+((ing[x.id]||0)+x.amt).toFixed(4));
-    bag.push({cmp:1,q:1,n:cur.cmp?cur.cmp.n:'Compounded preparation',ing,eq:mixEq,ct:mixCt,ext:$('lbExt').checked,sh:$('lbShake').checked});
-    bench=[];mixEq=null;mixCt=null;$('lbExt').checked=false;$('lbShake').checked=false;
-    $('oMix').classList.remove('on');renderBag();SFX.play('bag');logMsg('sys','Compounded, labelled and added to the bag.');
-  },1700);
+function labMix(){
+  if(bench.some(x=>!(x.amt>0))){$('labMsg').textContent='Enter an amount for every ingredient.';return}
+  if(!mixEq){$('labMsg').textContent='Choose a procedure.';return}
+  $('labMsg').textContent='';$('bLabMix').disabled=true;$('labAnim').hidden=false;$('labPack').hidden=true;SFX.play('mix');
+  setTimeout(()=>{const ing={};bench.forEach(x=>ing[x.id]=+((ing[x.id]||0)+x.amt).toFixed(4));labMixed={ing,eq:mixEq};
+    $('labAnim').hidden=true;$('bLabMix').disabled=false;$('bLabMix').textContent='Mix again';$('labDone').textContent='✓ '+MIXDONE[mixEq];$('labPack').hidden=false;SFX.play('best');
+    $('labPack').scrollIntoView({behavior:'smooth',block:'nearest'})},1700);
+}
+function labPack(){
+  if(!labMixed){$('labMsg').textContent='Mix first.';return}
+  if(!mixCt){$('labMsg').textContent='Choose a container.';return}
+  bag.push({cmp:1,q:1,n:cmpName(),ing:labMixed.ing,eq:labMixed.eq,ct:mixCt,ext:$('lbExt').checked,sh:$('lbShake').checked});
+  bench=[];labMixed=null;mixEq=null;mixCt=null;$('lbExt').checked=false;$('lbShake').checked=false;
+  $('oLab').classList.remove('on');renderBag();SFX.play('bag');logMsg('sys','Packed, labelled and added to the bag as one product.');
 }
 function openDir(){
   dirs=null;
@@ -781,24 +815,25 @@ function endLevel(){
   <button class="big" id="bToMenu" style="width:100%;margin-top:10px;background:#fff;color:var(--teal);border:2px solid var(--teal);box-shadow:none">Level menu</button>`;
   $('oRes').classList.add('on');
 }
-function closeAll(){['oLook','oRx','oShelf','oMix','oDir'].forEach(i=>$(i).classList.remove('on'));$('scene').classList.remove('zoom');$('detail').classList.remove('on')}
+function closeAll(){['oLook','oRx','oShelf','oLab','oDir'].forEach(i=>$(i).classList.remove('on'));$('scene').classList.remove('zoom');$('detail').classList.remove('on')}
 function toMenu(){closeAll();clearInterval(soundT);$('oRes').classList.remove('on');renderMenu();$('menu').classList.add('on')}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,#sceneShelf');if(!t)return;
-  const SND={bGive:'',bMixGo:'',dBench:'box',bMix:'shelf',bDirGo:'',bRx:'paper',bShelf:'shelf',sceneShelf:'shelf',qPlus:'rattle',qMinus:'minus',dAdd:'bag',bLook:'whoosh',bGive:'',bRefer:'',bSfx:''};
+  const SND={bGive:'',bLabMix:'',bLabPack:'',bTakeLab:'shelf',bMix:'shelf',bDirGo:'',bRx:'paper',bShelf:'shelf',sceneShelf:'shelf',qPlus:'rattle',qMinus:'minus',dAdd:'bag',bLook:'whoosh',bGive:'',bRefer:'',bSfx:''};
   const snd=t.dataset.q?'tick':t.dataset.m?'box':t.dataset.c?'tick':t.dataset.rm!=null?'minus':(t.id in SND?SND[t.id]:'click');
   if(snd&&!(t.disabled))SFX.play(snd);
   if(t.dataset.close){closeAll();$('oAuth').classList.remove('on');return}
   if(t.dataset.lv!=null){chooseLevel(+t.dataset.lv);return}
   if(t.dataset.q){if(!cur||asked.has(t.dataset.q)&&busy)return;const k=t.dataset.q;logMsg('me',t.textContent.replace(/^✓ /,''));const ans=answer(k);asked.add(k);renderQs();say(ans,()=>logMsg('pt',ans));return}
   if(t.dataset.c){cat=t.dataset.c;document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('on',b===t));renderShelf();$('detail').classList.remove('on');return}
-  if(t.dataset.m){showDetail(t.dataset.m);return}
+  if(t.dataset.m){if(labCtx()){const id=t.dataset.m;labSel.has(id)?labSel.delete(id):labSel.add(id);t.classList.toggle('sel',labSel.has(id));$('detail').classList.remove('on');renderShelfBar();return}showDetail(t.dataset.m);return}
+  if(t.dataset.lrm!=null){bench.splice(+t.dataset.lrm,1);labMixed=null;if(bench.length)openLab();else{$('oLab').classList.remove('on');renderBench()}return}
   if(t.dataset.rm!=null){bag.splice(+t.dataset.rm,1);renderBag();return}
   if(t.dataset.rb!=null){bench.splice(+t.dataset.rb,1);renderBench();return}
-  if(t.dataset.eq){mixEq=t.dataset.eq;document.querySelectorAll('#mixEq .opt').forEach(b=>b.classList.toggle('on',b===t));return}
-  if(t.dataset.ct){mixCt=t.dataset.ct;document.querySelectorAll('#mixCt .opt').forEach(b=>b.classList.toggle('on',b===t));return}
+  if(t.dataset.eq){if(labMixed&&labMixed.eq!==t.dataset.eq){labMixed=null;$('labPack').hidden=true;$('bLabMix').textContent='Mix'}mixEq=t.dataset.eq;document.querySelectorAll('#labEq .opt').forEach(b=>b.classList.toggle('on',b===t));return}
+  if(t.dataset.ct){mixCt=t.dataset.ct;document.querySelectorAll('#labCt .opt').forEach(b=>b.classList.toggle('on',b===t));return}
   switch(t.id){
     case'bBegin':$('oRes').classList.remove('on');nextCustomer();break;
     case'bMenu':toMenu();break;
@@ -806,11 +841,15 @@ document.addEventListener('click',e=>{
     case'bRx':{const r=cur.rx;$('slip').innerHTML=`<div class="top"><span>Harar Health Facility</span><span>℞</span></div><div>Patient: <span class="hand">${esc(r.pt||cur.n)}, ${cur.a} y</span></div><div>Date: <span class="hand">${esc(r.dt||'28/11/2026')}</span></div><div>Diagnosis: <span class="hand">${esc(r.dx)}</span></div><div>Allergies: <span class="hand ${r.al?'al':''}">${esc(r.al||'None known')}</span></div>${r.L.map(l=>`<div class="ln"><span class="hand">${esc(l[0])}</span><br>Sig: <span class="hand">${esc(l[1])}</span><br>Qty: <span class="hand">${esc(l[2])}</span></div>`).join('')}<div style="text-align:right;margin-top:8px"><span class="hand">${esc(r.dr)}</span></div>`;$('oRx').classList.add('on');break}
     case'bShelf':case'sceneShelf':if(!cur||$('bShelf').disabled)return;$('detail').classList.remove('on');renderShelf();$('oShelf').classList.add('on');break;
     case'bRefer':if(!cur)return;finish('refer');break;
-    case'bGive':if(cur&&cur.cmp&&bench.length){logMsg('sys','You still have ingredients on the bench — mix them into one product first.');openMix();break}if(bag.length){if(cur.t==='o'||cur.cmp){SFX.play('paper');openDir()}else finish('give')}break;
+    case'bGive':if(labCtx()&&bench.length){logMsg('sys','You still have ingredients in the lab — mix and pack them into one product first.');openLab();break}if(bag.length){if(cur.t==='o'||cur.cmp){SFX.play('paper');openDir()}else finish('give')}break;
     case'bDirGo':confirmDir();break;
-    case'bMix':openMix();break;
-    case'bMixGo':doMix();break;
-    case'dBench':{const v=parseFloat($('bAmt').value);if(!(v>0)){$('bAmt').focus();break}const ex=bench.find(x=>x.id===sel);if(ex)ex.amt=+(ex.amt+v).toFixed(4);else bench.push({id:sel,amt:v});renderBench();$('detail').classList.remove('on');$('oShelf').classList.remove('on');logMsg('sys',`Weighed ${v} ${SK[sel].bu} of ${SK[sel].name} onto the bench.`);break}
+    case'bMix':openLab();break;
+    case'bLabMix':labMix();break;
+    case'bLabPack':labPack();break;
+    case'bLabAdd':$('oLab').classList.remove('on');cat='Compounding';document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));$('search').value='';renderShelf();$('oShelf').classList.add('on');break;
+    case'bTakeLab':labSel.forEach(id=>{if(!bench.find(x=>x.id===id))bench.push({id,amt:''})});labSel=new Set();$('oShelf').classList.remove('on');$('detail').classList.remove('on');renderBench();openLab();break;
+    case'bSelInfo':showDetail([...labSel][0]);break;
+    case'bReady':showDetail([...labSel][0]);break;
     case'qMinus':if(selQty>1){selQty--;updQty()}break;
     case'qPlus':if(selQty<99){selQty++;updQty()}break;
     case'dBack':$('detail').classList.remove('on');break;
@@ -830,6 +869,7 @@ document.addEventListener('click',e=>{
     case'bOut':sb.auth.signOut().then(()=>{save={lv:{},run:null,updated:0};try{localStorage.removeItem(LKEY)}catch(e){}renderMenu()});break;
   }
 });
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('amtin')){const i=+e.target.dataset.i;bench[i].amt=parseFloat(e.target.value)||'';if(labMixed){labMixed=null;$('labPack').hidden=true;$('bLabMix').textContent='Mix'}renderBench()}});
 $('search').addEventListener('input',()=>{renderShelf();$('detail').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 renderMenu();
