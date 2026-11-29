@@ -104,7 +104,7 @@ dzp:['Diazepam','Mental health',2,'#495057','Benzodiazepine: seizures, acute anx
 vpa:['Sodium valproate','Epilepsy & neuro',1,'#f03e3e','Epilepsy and bipolar.','Highly teratogenic: women of childbearing age need a pregnancy prevention plan. Never stop suddenly.'],
 cbz:['Carbamazepine','Epilepsy & neuro',1,'#fa5252','Epilepsy, trigeminal neuralgia, bipolar. Look-alike: carbimazole.','Enzyme inducer: makes the pill and levonorgestrel EC unreliable. SJS rash. Clarithromycin raises levels.'],
 pht:['Phenytoin','Epilepsy & neuro',1,'#ff6b6b','Epilepsy.','Narrow range; enzyme inducer.'],
-pb:['Phenobarbital','Epilepsy & neuro',2,'#ff8787','Epilepsy (common first-line in Ethiopia).','Controlled. Sedation; enzyme inducer.'],
+pb:['Phenobarbital','Epilepsy & neuro',2,'#ff8787','Epilepsy (still first-line in many countries).','Controlled. Sedation; enzyme inducer.'],
 fa:['Folic acid','Women’s health',0,'#ff922b','Pregnancy planning: 400 mcg; high-risk (diabetes, epilepsy drugs, previous NTD, obesity): 5 mg.','Start before conception, continue to 12 weeks.'],
 fe:['Ferrous sulfate','Women’s health',0,'#a61e4d','Iron-deficiency anaemia; pregnancy supplementation.','Separate from antacids, levothyroxine, quinolones, dolutegravir. Constipation, dark stools. Toxic to children.'],
 coc:['Ethinylestradiol + levonorgestrel','Women’s health',1,'#f06595','Combined oral contraceptive pill.','Unreliable with enzyme inducers (rifampicin, carbamazepine).'],

@@ -581,6 +581,19 @@ function renderBag(){
   $('bGive').textContent=`Hand over (${bag.length})`;
   renderBench();
 }
+const KID_F='Lily Ava Mia Zoe Ella Grace Ruby Leah Nora Hanna Amelia Isla Maya Sara Eva Alice'.split(' '),KID_M='Leo Noah Liam Adam Sam Max Ben Theo Luca Omar Elijah Ethan Jacob Ryan Kai Jonah'.split(' '),KID_S='Bennett Hughes Patel Garcia Kim Rossi Silva Nguyen Khan Murphy Costa Fischer Reyes Larsen Wright Chen Lopez Brown Taylor Wilson Martin Clarke Santos Ward Baker Hall King Scott Green Adams'.split(' ');
+function rxPatient(){
+  const r=cur.rx;if(r.pt)return r.pt;
+  if(cur.kid!=null&&cur.kl){
+    const h=hash(cur.n+cur.kl),kl=cur.kl,girl=/^daughter/.test(kl);
+    const first=(girl?KID_F:KID_M)[h%16];
+    const sur=/^(Mr|Ms)\. /.test(cur.n)?cur.n.split(' ')[1]:KID_S[(h>>>4)%KID_S.length];
+    let age=(kl.split(',')[1]||'').replace(/\(.*?\)/g,'').trim();
+    if(/^newborn/.test(kl))age='newborn';else if(/^\d+$/.test(age))age+=' y';
+    return`${first} ${sur}${age?', '+age:''}`;
+  }
+  return`${cur.n}, ${cur.a} y`;
+}
 function renderBench(){
   const b=$('bench');const on=labCtx();b.hidden=!on;if(!on)return;
   b.innerHTML='<h4>COMPOUNDING LAB</h4>'+(bench.length?bench.map((x,i)=>{const p=SK[x.id];return`<div class="bi"><i class="sw" style="background:${p.col}"></i><span><b>${x.amt?x.amt+' '+esc(p.bu):'not weighed'}</b> · ${esc(p.name)}</span><button data-rb="${i}" aria-label="Remove">✕</button></div>`}).join('')+'<button class="big" id="bMix" style="width:100%;margin-top:8px">Open lab →</button>':'<p class="note" style="margin:4px 0">On the shelf, tap every ingredient you need (they get a ✓), then tap <b>Take to lab</b>.</p>');
@@ -838,7 +851,7 @@ document.addEventListener('click',e=>{
     case'bBegin':$('oRes').classList.remove('on');nextCustomer();break;
     case'bMenu':toMenu();break;
     case'bLook':if(!cur)return;$('obsList').innerHTML=(cur.ob||'Nothing unusual').split('|').map(o=>`<li>${esc(o)}</li>`).join('');$('scene').classList.add('zoom');$('oLook').classList.add('on');break;
-    case'bRx':{const r=cur.rx;$('slip').innerHTML=`<div class="top"><span>Harar Health Facility</span><span>℞</span></div><div>Patient: <span class="hand">${esc(r.pt||cur.n)}, ${cur.a} y</span></div><div>Date: <span class="hand">${esc(r.dt||'28/11/2026')}</span></div><div>Diagnosis: <span class="hand">${esc(r.dx)}</span></div><div>Allergies: <span class="hand ${r.al?'al':''}">${esc(r.al||'None known')}</span></div>${r.L.map(l=>`<div class="ln"><span class="hand">${esc(l[0])}</span><br>Sig: <span class="hand">${esc(l[1])}</span><br>Qty: <span class="hand">${esc(l[2])}</span></div>`).join('')}<div style="text-align:right;margin-top:8px"><span class="hand">${esc(r.dr)}</span></div>`;$('oRx').classList.add('on');break}
+    case'bRx':{const r=cur.rx;$('slip').innerHTML=`<div class="top"><span>City Health Clinic</span><span>℞</span></div><div>Patient: <span class="hand">${esc(rxPatient())}</span></div><div>Date: <span class="hand">${esc(r.dt||'28/11/2026')}</span></div><div>Diagnosis: <span class="hand">${esc(r.dx)}</span></div><div>Allergies: <span class="hand ${r.al?'al':''}">${esc(r.al||'None known')}</span></div>${r.L.map(l=>`<div class="ln"><span class="hand">${esc(l[0])}</span><br>Sig: <span class="hand">${esc(l[1])}</span><br>Qty: <span class="hand">${esc(l[2])}</span></div>`).join('')}<div style="text-align:right;margin-top:8px"><span class="hand">${esc(r.dr)}</span></div>`;$('oRx').classList.add('on');break}
     case'bShelf':case'sceneShelf':if(!cur||$('bShelf').disabled)return;$('detail').classList.remove('on');renderShelf();$('oShelf').classList.add('on');break;
     case'bRefer':if(!cur)return;finish('refer');break;
     case'bGive':if(labCtx()&&bench.length){logMsg('sys','You still have ingredients in the lab — mix and pack them into one product first.');openLab();break}if(bag.length){if(cur.t==='o'||cur.cmp){SFX.play('paper');openDir()}else finish('give')}break;

@@ -27,17 +27,17 @@ adrpen:[1,1,0,0,'IM'],adr1:[0.5,0.5,0,0,'IM'],nlx:[1,1,0,0,'IM']
 window.DOSE_TOX=['pcm','ibu','asa','cpm','pmt','lop','pse','dxm','hbb','adr','dic','fe','zn'];
 /* Case-specific doses (children, double doses). Key: "level:patient name" */
 window.DOSE_CASE={
-'1:Hana':{meb100:[1,1,0,0,'oral'],alb400:[1,1,0,0,'oral'],alb200s:[10,10,0,0,'oral']},
-'1:Feven':{zno:[1,1,1,6,'topical'],ctz1:[1,1,2,3,'topical']},
-'1:Selamawit':{pmt25:[1,1,0,2,'oral'],cpm4:[1,1,1,3,'oral']},
-'2:Hana':{pcm120s:[7.5,10,1,4,'oral'],ibu100s:[7.5,7.5,1,3,'oral'],pcm250s:[5,5,1,4,'oral'],pcm125r:[1,2,1,4,'rectal']},
-'2:Bethlehem':{pcm120s:[4,5,1,4,'oral'],ibu100s:[2.5,2.5,1,3,'oral'],pcmdrop:[1,1.2,1,4,'oral'],pcm125r:[1,1,1,4,'rectal']},
-'2:Zewditu':{ors:[1,1,1,6,'oral'],zn20:[1,1,1,1,'oral'],znsyr:[5,5,1,1,'oral']},
-'2:Selam':{micgel:[1.25,2.5,4,4,'mouth']},
-'4:Ababa':{alb200s:[5,5,0,0,'oral']},
-'8:Lidya':{pmt25:[1,1,1,1,'oral'],cpm4:[1,1,1,1,'oral']},
-'10:Saba':{ec15:[2,2,0,0,'oral'],ec075:[4,4,0,0,'oral']},
-'10:W/ro Tsige':{linp:[5,5,3,4,'oral'],saldrop:[1,2,1,6,'nasal']}
+'1:Aisha':{meb100:[1,1,0,0,'oral'],alb400:[1,1,0,0,'oral'],alb200s:[10,10,0,0,'oral']},
+'1:Lucy':{zno:[1,1,1,6,'topical'],ctz1:[1,1,2,3,'topical']},
+'1:Isabella':{pmt25:[1,1,0,2,'oral'],cpm4:[1,1,1,3,'oral']},
+'2:Aisha':{pcm120s:[7.5,10,1,4,'oral'],ibu100s:[7.5,7.5,1,3,'oral'],pcm250s:[5,5,1,4,'oral'],pcm125r:[1,2,1,4,'rectal']},
+'2:Nadia':{pcm120s:[4,5,1,4,'oral'],ibu100s:[2.5,2.5,1,3,'oral'],pcmdrop:[1,1.2,1,4,'oral'],pcm125r:[1,1,1,4,'rectal']},
+'2:Amara':{ors:[1,1,1,6,'oral'],zn20:[1,1,1,1,'oral'],znsyr:[5,5,1,1,'oral']},
+'2:Ana':{micgel:[1.25,2.5,4,4,'mouth']},
+'4:Rachel':{alb200s:[5,5,0,0,'oral']},
+'8:Lena':{pmt25:[1,1,1,1,'oral'],cpm4:[1,1,1,1,'oral']},
+'10:Layla':{ec15:[2,2,0,0,'oral'],ec075:[4,4,0,0,'oral']},
+'10:Ms. Kowalski':{linp:[5,5,3,4,'oral'],saldrop:[1,2,1,6,'nasal']}
 };
 window.ROUTES=[['oral','By mouth (swallow)'],['mouth','Inside the mouth (apply)'],['sublingual','Under the tongue'],['topical','On the skin'],['eye','Eye'],['ear','Ear'],['nasal','Nose'],['inhaled','Inhaled'],['vaginal','Vaginal'],['rectal','Rectal'],['IM','Injection — IM'],['IV','Injection — IV'],['SC','Injection — SC']];
 window.DOSE_UNIT={tab:'tablet',dt:'tablet',chew:'tablet',ec:'tablet',sr:'tablet',sl:'tablet',cap:'capsule',susp:'mL',syr:'mL',sol:'mL',drops:'mL',ogel:'mL',supp:'suppository',cream:'application',oint:'application',gel:'application',lot:'application',base:'application',nspray:'spray in each nostril',ndrops:'drop in each nostril',eye:'drop',eyeo:'application',inh:'puff',neb:'nebule',sach:'sachet',vtab:'pessary',auto:'injection',pen:'injection',psy:'injection',inj:'mL',iv:'mL'};
