@@ -313,7 +313,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <ul class="perks"><li id="perkLv">Every level and patient</li><li>Emergencies, psychiatry, pregnancy &amp; dangerous prescriptions</li><li>The compounding lab</li><li>New cases added regularly</li><li>Progress saved across all your devices</li></ul>
     <div id="payBody"></div>
     <div id="whopWrap" hidden></div>
-    <div id="payFoot" hidden><p class="note" style="text-align:center;margin-top:10px">Use the same email as your RxSimulator account so Pro unlocks automatically. Payments are processed securely by Whop. Cancel anytime.</p><p class="note" style="text-align:center"><a id="payAlt" target="_blank" rel="noopener">Checkout not showing? Open it here</a></p></div>
+    <div id="payFoot" hidden><p class="note" style="text-align:center;margin-top:10px">Pro unlocks on this account as soon as you pay. Payments are processed securely by Whop. Cancel anytime.</p><p class="note" style="text-align:center"><a id="payAlt" target="_blank" rel="noopener">Checkout not showing? Open it here</a></p></div>
   </div></div>
   <div class="overlay" id="oAuth"><div class="card">
     <button class="x" data-close="1" aria-label="Close">×</button>
@@ -542,22 +542,37 @@ function showPaywall(ctx){
 }
 function closePay(){$('oPay').classList.remove('on');payPending=false;clearInterval(payPoll);if(payCtx==='limit'||payCtx==='level')toMenu()}
 async function renderPay(){
-  const b=$('payBody');hideCheckout();
-  if(isPro()){b.innerHTML='<p class="paymsg">✓ Pro is unlocked on your account.</p><button class="big" id="bPayGo" style="width:100%">Keep playing</button>';return}
-  if(!sb){b.innerHTML='<p class="note">Checkout needs an internet connection.</p>';return}
-  if(!user){b.innerHTML='<p class="note">Create a free account first, so Pro is saved to you on every device.</p><button class="big" id="bPaySignup" style="width:100%">Create account</button><p style="text-align:center;margin:10px 0 0"><button class="linkbtn" id="bPaySignin">I already have an account</button></p>';return}
-  if(!PLANS.length){b.innerHTML='<p class="paymsg">Pro checkout is opening soon — check back shortly!</p>';return}
+  const b=$('payBody');
+  if(isPro()){b.innerHTML='<p class="paymsg">✓ Pro is unlocked on your account.</p><button class="big" id="bPayGo" style="width:100%">Keep playing</button>';hideCheckout();return}
+  if(!sb){b.innerHTML='<p class="note">Checkout needs an internet connection.</p>';hideCheckout();return}
+  if(!user){b.innerHTML='<p class="note">Create a free account first, so Pro is saved to you on every device.</p><button class="big" id="bPaySignup" style="width:100%">Create account</button><p style="text-align:center;margin:10px 0 0"><button class="linkbtn" id="bPaySignin">I already have an account</button></p>';hideCheckout();return}
+  if(!PLANS.length){b.innerHTML='<p class="paymsg">Pro checkout is opening soon — check back shortly!</p>';hideCheckout();return}
   if(!payPlan||!PLANS.some(p=>p.id===payPlan))payPlan=PLANS[0].id;
   b.innerHTML=PLANS.length>1?`<div class="plans">${PLANS.map(p=>`<button class="plan${p.id===payPlan?' on':''}" data-plan="${esc(p.id)}"><b>${esc(p.label)}${p.tag?`<i>${esc(p.tag)}</i>`:''}</b><small>${esc(p.price)}</small></button>`).join('')}</div>`:`<p class="paymsg">${esc(PLANS[0].label)} · ${esc(PLANS[0].price)}</p>`;
   showCheckout(payPlan);
 }
+let whopCk=null,whopFor='';
 function showCheckout(plan){
-  const w=$('whopWrap');w.hidden=!plan;$('payFoot').hidden=!plan;if(!plan)return;
-  [...w.children].forEach(c=>c.style.display=c.dataset.plan===plan?'block':'none');
-  $('payAlt').href='https://whop.com/checkout/'+plan;
-  try{if(window.wco&&user&&user.email)window.wco.setEmail('whop-'+plan,user.email)}catch(e){}
+  const w=$('whopWrap');w.hidden=false;$('payFoot').hidden=false;$('payAlt').href='https://whop.com/checkout/'+plan;
+  const key=plan+'|'+(user?user.id:'');if(whopCk&&whopFor===key)return;
+  try{whopCk&&whopCk.destroy&&whopCk.destroy()}catch(e){}whopCk=null;whopFor=key;
+  w.innerHTML='<div id="whopMount" style="min-height:140px"><p class="note" style="text-align:center;padding-top:40px">Loading secure checkout…</p></div>';
+  let tries=0;
+  (function go(){
+    if(whopFor!==key)return;
+    if(!window.WhopElements){if(++tries<40)return setTimeout(go,250);return ckFail()}
+    try{
+      const ck=window.WhopElements({appearance:{theme:{appearance:'light'}}}).checkout.create({
+        plan,returnUrl:location.origin+location.pathname+'?paid=1',
+        metadata:{app:'rxsimulator',user_id:user?user.id:''},
+        onComplete:()=>rxPaid()});
+      const el=ck.create('checkout',{buyerEmail:user&&user.email||'',lockBuyerEmail:true,onError:()=>ckFail()});
+      $('whopMount').innerHTML='';el.mount('#whopMount');whopCk=ck;
+    }catch(e){console.error(e);ckFail()}
+  })();
 }
-function hideCheckout(){$('whopWrap').hidden=true;$('payFoot').hidden=true}
+function ckFail(){const m=$('whopMount');if(m)m.innerHTML=`<p class="paymsg">Couldn’t load the payment form here.</p><a class="big" style="display:block;text-align:center;text-decoration:none;padding:14px" href="https://whop.com/checkout/${esc(payPlan||'')}" target="_blank" rel="noopener">Pay securely on Whop</a>`}
+function hideCheckout(){$('whopWrap').hidden=true;$('payFoot').hidden=true;try{whopCk&&whopCk.destroy&&whopCk.destroy()}catch(e){}whopCk=null;whopFor=''}
 window.rxPaid=function(){
   hideCheckout();$('payBody').innerHTML='<p class="paymsg">Payment received — unlocking Pro…</p>';SFX.play('fanfare');
   let n=0;clearInterval(payPoll);
@@ -947,14 +962,10 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('amtin')){const i=+e.target.dataset.i;bench[i].amt=parseFloat(e.target.value)||'';if(labMixed){labMixed=null;$('labPack').hidden=true;$('bLabMix').textContent='Mix'}renderBench()}});
 $('search').addEventListener('input',()=>{renderShelf();$('detail').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
-/* Whop's loader only finds checkout boxes present when it starts, so create them now (hidden). */
-PLANS.forEach(p=>{const d=document.createElement('div');d.id='whop-'+p.id;d.dataset.plan=p.id;d.style.display='none';
-  Object.entries({'plan-id':p.id,theme:'light','on-complete':'rxPaid','return-url':location.origin+location.pathname+'?paid=1'}).forEach(([k,v])=>d.setAttribute('data-whop-checkout-'+k,v));
-  $('whopWrap').appendChild(d)});
 if(new URLSearchParams(location.search).has('paid')){history.replaceState(null,'',location.pathname);paidReturn=true}
 renderMenu();
 }
 </script>
-<script async defer src="https://js.whop.com/static/checkout/loader.js"></script>
+<script async src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
 </body>
 </html>
