@@ -6,8 +6,8 @@ window.RX_CONFIG={
   /* Whop plans shown on the paywall. Paste each plan's ID from Whop
      (Dashboard > your product > pricing > plan_...). Leave empty to hide checkout. */
   whopPlans:[
-    // {id:'plan_XXXXXXXX', label:'Monthly', price:'$4.99 / month'},
-    // {id:'plan_YYYYYYYY', label:'Yearly',  price:'$29.99 / year', tag:'Save 50%'},
+    {id:'plan_ByIr2g1biKujS', label:'Yearly',  price:'$29.99 / year', tag:'Save 75%'},
+    {id:'plan_BO98tLhAYChki', label:'Monthly', price:'$9.99 / month'},
   ],
   freePatients:5
 };
