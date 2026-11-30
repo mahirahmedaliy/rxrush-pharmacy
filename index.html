@@ -552,8 +552,9 @@ async function renderPay(){
   if(!user){b.innerHTML='<p class="note">Create a free account first, so Pro is saved to you on every device.</p><button class="big" id="bPaySignup" style="width:100%">Create account</button><p style="text-align:center;margin:10px 0 0"><button class="linkbtn" id="bPaySignin">I already have an account</button></p>';hideCheckout();return}
   if(!PLANS.length){b.innerHTML='<p class="paymsg">Pro checkout is opening soon — check back shortly!</p>';hideCheckout();return}
   if(!payPlan||!PLANS.some(p=>p.id===payPlan))payPlan=PLANS[0].id;
-  b.innerHTML=PLANS.length>1?`<div class="plans">${PLANS.map(p=>`<button class="plan${p.id===payPlan?' on':''}" data-plan="${esc(p.id)}"><b>${esc(p.label)}${p.tag?`<i>${esc(p.tag)}</i>`:''}</b><small>${esc(p.price)}</small></button>`).join('')}</div>`:`<p class="paymsg">${esc(PLANS[0].label)} · ${esc(PLANS[0].price)}</p>`;
-  showCheckout(payPlan);
+  b.innerHTML=(PLANS.length>1?`<div class="plans">${PLANS.map(p=>`<button class="plan${p.id===payPlan?' on':''}" data-plan="${esc(p.id)}"><b>${esc(p.label)}${p.tag?`<i>${esc(p.tag)}</i>`:''}</b><small>${esc(p.price)}</small></button>`).join('')}</div>`:`<p class="paymsg">${esc(PLANS[0].label)} · ${esc(PLANS[0].price)}</p>`)
+    +`<a class="big" id="bCheckout" style="display:block;text-align:center;text-decoration:none;line-height:52px;min-height:52px" href="checkout.html?plan=${encodeURIComponent(payPlan)}">Continue to secure checkout →</a><p class="note" style="text-align:center;margin-top:10px">Secure payment by Whop · cancel anytime</p>`;
+  hideCheckout();
 }
 let whopCk=null,whopFor='';
 function showCheckout(plan){
@@ -966,7 +967,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('amtin')){const i=+e.target.dataset.i;bench[i].amt=parseFloat(e.target.value)||'';if(labMixed){labMixed=null;$('labPack').hidden=true;$('bLabMix').textContent='Mix'}renderBench()}});
 $('search').addEventListener('input',()=>{renderShelf();$('detail').classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
-if(new URLSearchParams(location.search).has('paid')){history.replaceState(null,'',location.pathname);paidReturn=true}
+{const q=new URLSearchParams(location.search);if(q.has('paid')){history.replaceState(null,'',location.pathname);paidReturn=true}else if(q.has('pro')){history.replaceState(null,'',location.pathname);setTimeout(()=>showPaywall('menu'),300)}}
 renderMenu();
 }
 </script>
