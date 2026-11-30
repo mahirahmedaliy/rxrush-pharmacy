@@ -55,3 +55,12 @@ drop policy if exists "read own results" on public.case_results;
 drop policy if exists "insert own results" on public.case_results;
 create policy "read own results" on public.case_results for select using (auth.uid() = user_id);
 create policy "insert own results" on public.case_results for insert with check (auth.uid() = user_id);
+
+-- ---------- Pro payments (Whop) ----------
+alter table public.profiles add column if not exists pro_since timestamptz, add column if not exists whop_membership_id text;
+create table if not exists public.payments (
+  id text primary key, user_id uuid references auth.users(id) on delete set null, email text,
+  amount numeric, currency text, plan_id text, status text, created_at timestamptz not null default now(), raw jsonb);
+alter table public.payments enable row level security;
+revoke all on public.payments from anon, authenticated;
+-- admin_revenue() and find_user_by_email() (service_role only) are defined in the live project.

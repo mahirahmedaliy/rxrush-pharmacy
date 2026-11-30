@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rx Rush Pharmacy</title>
+<title>RxSimulator — Pharmacy Game</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Nunito:wght@500;700;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -126,6 +126,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .lvb .t{font-weight:800;font-size:15px;line-height:1.15}
 .lvb .s{margin-top:auto;font-size:13px;color:var(--muted)}
 .lvb .st{color:#e0a400;letter-spacing:1px;font-size:15px}
+.lvb{position:relative}.lvb .lock{position:absolute;top:10px;right:10px;font:700 10px Silkscreen,monospace;background:var(--gold);color:#1d2423;border-radius:6px;padding:3px 6px}
+.lvb.locked{opacity:.82}
+.prochip{font:700 10px Silkscreen,monospace;background:var(--gold);color:#1d2423;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px}
+.perks{margin:6px 0 12px;padding:0;list-style:none}.perks li{padding:5px 0 5px 26px;position:relative;font-weight:600}.perks li:before{content:'✓';position:absolute;left:4px;color:var(--teal2);font-weight:900}
+.plans{display:flex;gap:8px;margin:0 0 10px}.plan{flex:1;border:2px solid var(--line);border-radius:14px;padding:10px;background:#fff;text-align:left;color:var(--ink)}
+.plan.on{border-color:var(--teal2);box-shadow:0 0 0 2px #0f5c5833}.plan b{display:block;font-size:15px}.plan small{color:var(--muted)}.plan i{font-style:normal;font:700 10px Silkscreen,monospace;background:var(--coral);color:#fff;border-radius:5px;padding:2px 5px;margin-left:4px}
+#whopBox{min-height:120px}.paymsg{font-weight:700;text-align:center;margin:10px 0}
 .lvb.hard .n{color:var(--coral)}
 .menu .disc{color:#a9cfc7;font-size:12.5px;margin-top:16px}
 .acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#ffffff14;color:#e6f4f1;border-radius:12px;padding:8px 10px;margin:0 0 12px;font-size:14px}
@@ -136,7 +143,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .acct button.pen:hover{opacity:1;color:#fff}
 .cont{width:100%;background:var(--coral);color:#fff;border-radius:14px;padding:12px 14px;font-weight:800;font-size:16px;text-align:left;margin:0 0 12px;box-shadow:0 4px 0 #a8332b;min-height:52px}
 .cont small{display:block;font-weight:700;opacity:.85;font-size:13px}
-#oRes,#oAuth{z-index:30}
+#oRes,#oPay{z-index:30}#oAuth{z-index:31}
 .sub4{margin:12px 0 6px;font:700 12px Silkscreen,monospace;color:var(--teal)}
 .opts{display:flex;flex-wrap:wrap;gap:6px}
 .opt{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px;min-height:42px;color:var(--ink);text-align:left}
@@ -299,6 +306,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <button class="big go" id="bDirGo" style="width:100%">Confirm &amp; hand over</button>
   </div></div>
   <div class="overlay" id="oRes"><div class="card" id="resCard"></div></div>
+  <div class="overlay" id="oPay"><div class="card">
+    <button class="x" id="bPayX" aria-label="Close">×</button>
+    <h2>Unlock RxSimulator Pro</h2>
+    <p id="payWhy">You’ve finished your free patients. Keep going with full access:</p>
+    <ul class="perks"><li id="perkLv">Every level and patient</li><li>Emergencies, psychiatry, pregnancy &amp; dangerous prescriptions</li><li>The compounding lab</li><li>New cases added regularly</li><li>Progress saved across all your devices</li></ul>
+    <div id="payBody"></div>
+  </div></div>
   <div class="overlay" id="oAuth"><div class="card">
     <button class="x" data-close="1" aria-label="Close">×</button>
     <h2 id="aTitle">Sign in</h2>
@@ -316,7 +330,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   </div></div>
 
   <div class="menu on" id="menu">
-    <h1>Rx Rush<br>Pharmacy</h1>
+    <h1>RxSimulator</h1>
     <p class="sub">Pick a level. 20 patients each — difficulty climbs from simple OTC advice to emergencies and dangerous prescriptions.</p>
     <div class="acct" id="acct"></div>
     <button class="cont" id="bCont" hidden></button>
@@ -461,14 +475,14 @@ function renderAcct(){
   const a=$('acct');
   if(!sb){a.innerHTML='<span>Guest mode — progress is saved on this device.</span>';return}
   const nm=profile&&profile.display_name;
-  a.innerHTML=user?`<span>Welcome, <b>${esc(nm||user.email)}</b><button class="pen" id="bName" aria-label="${nm?'Edit name':'Add your name'}" title="${nm?'Edit name':'Add your name'}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><br><small>${esc(syncState||'Saved to your account')}</small></span>${profile&&profile.is_admin?'<a href="admin.html" style="background:#ffc94a;color:#1d2423;border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none">Admin dashboard</a>':''}<button class="ghost" id="bOut">Sign out</button>`
+  a.innerHTML=user?`<span>Welcome, <b>${esc(nm||user.email)}</b>${isPro()?'<span class="prochip">PRO</span>':''}<button class="pen" id="bName" aria-label="${nm?'Edit name':'Add your name'}" title="${nm?'Edit name':'Add your name'}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><br><small>${esc(syncState||'Saved to your account')}</small></span>${profile&&profile.is_admin?'<a href="admin.html" style="background:#ffc94a;color:#1d2423;border-radius:10px;padding:10px 12px;font-weight:800;text-decoration:none">Admin dashboard</a>':''}${!isPro()&&profileLoaded?'<button id="bGoPro">Unlock Pro</button>':''}<button class="ghost" id="bOut">Sign out</button>`
     :'<span>Playing as guest — progress saved on this device only.</span><button id="bAuth">Sign in / Create account</button>';
 }
-let profile=null;
-async function loadProfile(){if(!sb||!user)return;const{data}=await sb.from('profiles').select('display_name,is_pro,is_admin').eq('id',user.id).maybeSingle();profile=data||null;renderAcct()}
+let profile=null,profileLoaded=false;
+async function loadProfile(){if(!sb||!user)return;const{data}=await sb.from('profiles').select('display_name,is_pro,is_admin').eq('id',user.id).maybeSingle();profile=data||null;profileLoaded=true;renderAcct();if($('menu').classList.contains('on'))renderMenu();if(payPending&&$('oPay').classList.contains('on'))renderPay()}
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
-    const was=user&&user.id;user=session?session.user:null;if(!user)profile=null;
+    const was=user&&user.id;user=session?session.user:null;if(!user||user.id!==was){profile=null;profileLoaded=false}
     if(user&&user.id!==was){pullCloud();setTimeout(loadProfile,0)}
     if(ev==='PASSWORD_RECOVERY')openAuth('reset');
     renderAcct();
@@ -512,9 +526,45 @@ let L=0,queue=[],idx=0,results=[],cur=null,asked=new Set(),bag=[],sel=null,selQt
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 $('packs').innerHTML=[66,102,138,174].map((y,r)=>Array.from({length:11},(_,i)=>`<use href="#pk" x="${274+i*11}" y="${y+18}" fill="${SKUS[(r*29+i*7)%SKUS.length]?G[SKUS[(r*29+i*7)%SKUS.length][1]][3]:'#999'}"/>`).join('')).join('');
 
+/* ---------- Pro paywall (Whop embedded checkout) ---------- */
+const FREE_N=CFG.freePatients||5,PLANS=CFG.whopPlans||[];
+let payPending=false,payCtx='menu',payPlan=null,payPoll=null;
+function isPro(){return!!(profile&&(profile.is_pro||profile.is_admin))}
+function needProfile(){return!!(sb&&user&&!profileLoaded)}
+function locked(lv,i){return!isPro()&&(lv>0||i>=FREE_N)}
+function showPaywall(ctx){
+  payCtx=ctx;payPending=true;closeAll();$('oRes').classList.remove('on');
+  $('payWhy').textContent=ctx==='limit'?`You’ve finished your ${FREE_N} free patients. Keep going with full access:`:ctx==='level'?'This level is part of RxSimulator Pro:':'Get full access to RxSimulator:';
+  $('perkLv').textContent=`Every level — ${LEVELS.length} levels, ${LEVELS.reduce((a,l)=>a+l.c.length,0)} patients`;
+  $('oPay').classList.add('on');renderPay();
+}
+function closePay(){$('oPay').classList.remove('on');payPending=false;clearInterval(payPoll);if(payCtx==='limit'||payCtx==='level')toMenu()}
+async function renderPay(){
+  const b=$('payBody');
+  if(isPro()){b.innerHTML='<p class="paymsg">✓ Pro is unlocked on your account.</p><button class="big" id="bPayGo" style="width:100%">Keep playing</button>';return}
+  if(!sb){b.innerHTML='<p class="note">Checkout needs an internet connection.</p>';return}
+  if(!user){b.innerHTML='<p class="note">Create a free account first, so Pro is saved to you on every device.</p><button class="big" id="bPaySignup" style="width:100%">Create account</button><p style="text-align:center;margin:10px 0 0"><button class="linkbtn" id="bPaySignin">I already have an account</button></p>';return}
+  if(!PLANS.length){b.innerHTML='<p class="paymsg">Pro checkout is opening soon — check back shortly!</p>';return}
+  if(!payPlan||!PLANS.some(p=>p.id===payPlan))payPlan=PLANS[0].id;
+  b.innerHTML=(PLANS.length>1?`<div class="plans">${PLANS.map(p=>`<button class="plan${p.id===payPlan?' on':''}" data-plan="${esc(p.id)}"><b>${esc(p.label)}${p.tag?`<i>${esc(p.tag)}</i>`:''}</b><small>${esc(p.price)}</small></button>`).join('')}</div>`:`<p class="paymsg">${esc(PLANS[0].label)} · ${esc(PLANS[0].price)}</p>`)
+    +'<div id="whopBox"><p class="note" style="text-align:center">Loading secure checkout…</p></div><p class="note" style="text-align:center">Payments are processed securely by Whop. Cancel anytime.</p>';
+  const plan=payPlan;let sess=null;
+  try{const{data,error}=await sb.functions.invoke('whop-checkout',{body:{plan}});if(!error&&data)sess=data.session}catch(e){}
+  if(plan!==payPlan||!$('whopBox'))return;
+  const box=$('whopBox');box.innerHTML='';
+  const d=document.createElement('div');d.id='whop-embedded-checkout';
+  const at={'plan-id':plan,theme:'light','prefill-email':user.email,'disable-email':'true','on-complete':'rxPaid','skip-utm':'true'};if(sess)at.session=sess;
+  Object.entries(at).forEach(([k,v])=>d.setAttribute('data-whop-checkout-'+k,v));box.appendChild(d);
+  const sc=document.createElement('script');sc.src='https://js.whop.com/static/checkout/loader.js?'+Date.now();sc.async=true;document.head.appendChild(sc);
+}
+window.rxPaid=function(){
+  $('payBody').innerHTML='<p class="paymsg">Payment received — unlocking Pro…</p>';SFX.play('fanfare');
+  let n=0;clearInterval(payPoll);
+  payPoll=setInterval(async()=>{n++;await loadProfile();if(isPro()||n>30){clearInterval(payPoll);if(isPro())renderPay();else $('payBody').innerHTML='<p class="paymsg">Payment received! Pro can take a minute to switch on — reload the page in a moment.</p>'}},2000);
+};
 function renderMenu(){
   const run=save.run;
-  $('lvGrid').innerHTML=LEVELS.map((lv,i)=>{const s=save.lv[i+1];const st=s?'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):'☆☆☆';const ip=run&&run.L===i&&run.idx>0;return`<button class="lvb${i>=6?' hard':''}" data-lv="${i}"><span class="n">L${i+1}</span><span class="t">${esc(lv.t)}</span><span class="note">${esc(lv.d)}</span><span class="s"><span class="st">${st}</span> ${ip?'<b style="color:#c8372c">In progress '+run.idx+'/20</b>':s?'Best '+s.best+'%':'Not played'}</span></button>`}).join('');
+  $('lvGrid').innerHTML=LEVELS.map((lv,i)=>{const s=save.lv[i+1];const st=s?'★'.repeat(s.stars)+'☆'.repeat(3-s.stars):'☆☆☆';const ip=run&&run.L===i&&run.idx>0;const lk=!isPro()&&i>0;return`<button class="lvb${i>=6?' hard':''}${lk?' locked':''}" data-lv="${i}">${lk?'<span class="lock">🔒 PRO</span>':!isPro()&&i===0?'<span class="lock">'+FREE_N+' FREE</span>':''}<span class="n">L${i+1}</span><span class="t">${esc(lv.t)}</span><span class="note">${esc(lv.d)}</span><span class="s"><span class="st">${st}</span> ${ip?'<b style="color:#c8372c">In progress '+run.idx+'/20</b>':s?'Best '+s.best+'%':'Not played'}</span></button>`}).join('');
   const c=$('bCont');c.hidden=!(run&&run.idx>0);
   if(run&&run.idx>0)c.innerHTML=`Continue Level ${run.L+1}: ${esc(LEVELS[run.L].t)}<small>Patient ${run.idx+1} of 20 · ${run.results.reduce((a,r)=>a+r.pts,0)} pts so far</small>`;
   renderAcct();sfxBtn();
@@ -539,7 +589,10 @@ function resumeLevel(){
   $('menu').classList.remove('on');$('oRes').classList.remove('on');hud();nextCustomer();
 }
 function startLevel(i){
-  L=i;const order=shuffle(LEVELS[i].c.map((_,k)=>k));queue=order.map(k=>LEVELS[i].c[k]);idx=0;results=[];
+  if(needProfile()){loadProfile().then(()=>startLevel(i));return}
+  if(locked(i,0)){showPaywall('level');return}
+  L=i;let order=shuffle(LEVELS[i].c.map((_,k)=>k));
+  if(!isPro()&&i===0){const fr=[...Array(FREE_N).keys()];order=fr.concat(order.filter(k=>!fr.includes(k)))}queue=order.map(k=>LEVELS[i].c[k]);idx=0;results=[];
   save.run={L:i,order,idx:0,results:[],updated:Date.now()};persist();
   $('menu').classList.remove('on');
   $('resCard').innerHTML=`<h2>Level ${i+1}: ${esc(LEVELS[i].t)}</h2><p>${esc(LEVELS[i].d)}</p><p class="note">20 patients. Ask at least 2 questions to unlock the shelf. Pick the product, set the quantity with + and −, add it to the bag, then hand it over — or refer when it’s not safe to supply.</p><button class="big" id="bBegin" style="width:100%">Open the pharmacy</button>`;
@@ -600,6 +653,8 @@ function renderBench(){
 }
 function nextCustomer(){
   if(idx>=queue.length){endLevel();return}
+  if(needProfile()){loadProfile().then(nextCustomer);return}
+  if(locked(L,idx)){showPaywall('limit');return}
   cur=Object.assign({},queue[idx]);cur.t=cur.t||'o';cur.look=lookFor(cur.n,cur.x,cur.a);cur.pose=cur.p||(cur.t==='r'?'paper':'down');
   asked=new Set();bag=[];bench=[];mixEq=null;mixCt=null;dirs=null;labSel=new Set();labMixed=null;renderBag();
   $('log').innerHTML='';$('bubble').classList.remove('on');
@@ -839,6 +894,7 @@ document.addEventListener('click',e=>{
   if(snd&&!(t.disabled))SFX.play(snd);
   if(t.dataset.close){closeAll();$('oAuth').classList.remove('on');return}
   if(t.dataset.lv!=null){chooseLevel(+t.dataset.lv);return}
+  if(t.dataset.plan){payPlan=t.dataset.plan;renderPay();return}
   if(t.dataset.q){if(!cur||asked.has(t.dataset.q)&&busy)return;const k=t.dataset.q;logMsg('me',t.textContent.replace(/^✓ /,''));const ans=answer(k);asked.add(k);renderQs();say(ans,()=>logMsg('pt',ans));return}
   if(t.dataset.c){cat=t.dataset.c;document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('on',b===t));renderShelf();$('detail').classList.remove('on');return}
   if(t.dataset.m){if(labCtx()){const id=t.dataset.m;labSel.has(id)?labSel.delete(id):labSel.add(id);t.classList.toggle('sel',labSel.has(id));$('detail').classList.remove('on');renderShelfBar();return}showDetail(t.dataset.m);return}
@@ -875,6 +931,11 @@ document.addEventListener('click',e=>{
     case'bCont':case'bResume':resumeLevel();break;
     case'bRestart':$('oRes').classList.remove('on');startLevel(+t.dataset.i);break;
     case'bAuth':openAuth('in');break;
+    case'bGoPro':showPaywall('menu');break;
+    case'bPayX':closePay();break;
+    case'bPaySignup':payPending=true;openAuth('up');break;
+    case'bPaySignin':payPending=true;openAuth('in');break;
+    case'bPayGo':$('oPay').classList.remove('on');payPending=false;if(payCtx==='limit')nextCustomer();else if(payCtx==='level'){}else renderMenu();break;
     case'bName':openAuth('name');break;
     case'aSwitch':openAuth(authMode==='in'?'up':'in');break;
     case'aForgot':{const em=$('aEmail').value.trim();if(!em){amsg('Type your email above first.','err');break}
