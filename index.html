@@ -137,7 +137,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .plan.on{border-color:var(--teal2);box-shadow:0 0 0 2px #0f5c5833}.plan b{display:block;font-size:15px}.plan small{color:var(--muted)}.plan i{font-style:normal;font:700 10px Silkscreen,monospace;background:var(--coral);color:#fff;border-radius:5px;padding:2px 5px;margin-left:4px}
 #oPay .card{max-height:100%;height:100%;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #oPay.ck .perks,#oPay.ck #payWhy{display:none}#oPay.ck .perkline{display:block}.perkline{display:none;font-weight:700;color:var(--teal2);margin:0 0 10px}
-#payFoot .note{margin:2px 0 8px}#whopWrap{padding-bottom:40px}.paymsg{font-weight:700;text-align:center;margin:10px 0}
+#payFoot .note{margin:2px 0 8px}
+.unlock{text-align:center;margin:14px 0 6px}
+.unlock h4{font:700 18px Silkscreen,monospace;color:var(--teal);letter-spacing:1px;margin:0 0 12px}
+.ubar{display:flex;gap:4px;height:34px;padding:4px;border:3px solid var(--teal);border-radius:10px;background:#fff;box-shadow:0 4px 0 var(--deep)}
+.ubar i{flex:1;border-radius:3px;background:#e4ece8;transition:background .25s}
+.ubar i.on{background:var(--teal2)}
+.ubar i.tip{background:#2dd4bf;animation:upulse .6s steps(2) infinite}
+.ubar.ok i{background:#22a06b}
+@keyframes upulse{50%{background:var(--teal2)}}
+.ustat{font:700 12px Silkscreen,monospace;color:var(--teal2);margin:12px 0 4px;min-height:16px;letter-spacing:.5px}
+.upct{font:700 26px Silkscreen,monospace;color:var(--ink);margin-top:6px}
+.unote{color:var(--muted);font-size:13px;margin:4px 0 0}
+.unlock.ok h4{color:#22a06b}
+#whopWrap{padding-bottom:40px}.paymsg{font-weight:700;text-align:center;margin:10px 0}
 .lvb.hard .n{color:var(--coral)}
 .menu .disc{color:#a9cfc7;font-size:12.5px;margin-top:16px}
 .acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#ffffff14;color:#e6f4f1;border-radius:12px;padding:8px 10px;margin:0 0 12px;font-size:14px}
@@ -489,7 +502,7 @@ function renderAcct(){
     :'<span>Playing as guest — progress saved on this device only.</span><button id="bAuth">Sign in / Create account</button>';
 }
 let profile=null,profileLoaded=false;
-async function loadProfile(){if(!sb||!user)return;const{data}=await sb.from('profiles').select('display_name,is_pro,is_admin').eq('id',user.id).maybeSingle();profile=data||null;profileLoaded=true;renderAcct();if($('menu').classList.contains('on'))renderMenu();if(payPending&&$('oPay').classList.contains('on'))renderPay();if(paidReturn){paidReturn=false;payCtx='menu';$('oPay').classList.add('on');if(isPro())renderPay();else rxPaid()}}
+async function loadProfile(){if(!sb||!user)return;const{data}=await sb.from('profiles').select('display_name,is_pro,is_admin').eq('id',user.id).maybeSingle();profile=data||null;profileLoaded=true;renderAcct();if($('menu').classList.contains('on'))renderMenu();if(payPending&&!unlocking&&$('oPay').classList.contains('on'))renderPay();if(paidReturn){paidReturn=false;payCtx='menu';$('oPay').classList.add('on');if(isPro())renderPay();else rxPaid()}}
 if(sb){
   sb.auth.onAuthStateChange((ev,session)=>{
     const was=user&&user.id;user=session?session.user:null;if(!user||user.id!==was){profile=null;profileLoaded=false}
@@ -538,7 +551,7 @@ $('packs').innerHTML=[66,102,138,174].map((y,r)=>Array.from({length:11},(_,i)=>`
 
 /* ---------- Pro paywall (Whop embedded checkout) ---------- */
 const FREE_N=CFG.freePatients||5,PLANS=CFG.whopPlans||[];
-let syncTried=false,payPending=false,payCtx='menu',payPlan=null,payPoll=null,paidReturn=false;
+let unlocking=false,syncTried=false,payPending=false,payCtx='menu',payPlan=null,payPoll=null,paidReturn=false;
 function isPro(){return!!(profile&&(profile.is_pro||profile.is_admin))}
 function needProfile(){return!!(sb&&user&&!profileLoaded)}
 function locked(lv,i){return!isPro()&&(lv>0||i>=FREE_N)}
@@ -585,10 +598,21 @@ function showCheckout(plan){
 function ckFail(){const m=$('whopMount');if(m)m.innerHTML=`<p class="paymsg">Couldn’t load the payment form here.</p><a class="big" style="display:block;text-align:center;text-decoration:none;padding:14px" href="https://whop.com/checkout/${esc(payPlan||'')}" target="_blank" rel="noopener">Pay securely on Whop</a>`}
 function hideCheckout(){$('oPay').classList.remove('ck');$('whopWrap').hidden=true;$('payFoot').hidden=true;try{whopCk&&whopCk.destroy&&whopCk.destroy()}catch(e){}whopCk=null;whopFor=''}
 async function syncPro(){if(!sb||!user)return false;try{const{data}=await sb.functions.invoke('whop-sync',{body:{}});return!!(data&&data.pro)}catch(e){return false}}
+function unlockBar(el){
+  const N=20,msgs=['Confirming your payment…','Talking to Whop…','Activating your account…','Unlocking every level…','Almost there…'];
+  el.innerHTML=`<div class="unlock"><h4>UNLOCKING PRO</h4><div class="ubar">${'<i></i>'.repeat(N)}</div><div class="upct">0%</div><div class="ustat"></div><p class="unote">Don’t close or refresh this page.</p></div>`;
+  const segs=[...el.querySelectorAll('.ubar i')],pct=el.querySelector('.upct'),st=el.querySelector('.ustat'),t0=Date.now();let done=false;
+  function draw(p){const k=Math.round(p*N);segs.forEach((s,i)=>{s.className=i<k?'on':(i===k&&!done?'tip':'')});pct.textContent=Math.round(p*100)+'%'}
+  const tm=setInterval(()=>{if(done)return;const s=(Date.now()-t0)/1000;draw(Math.min(.95,1-Math.exp(-s/7)));st.textContent=msgs[Math.min(msgs.length-1,Math.floor(s/3.5))]},250);
+  draw(0);st.textContent=msgs[0];
+  return{ok(){done=true;clearInterval(tm);draw(1);el.querySelector('.ubar').classList.add('ok');el.querySelector('.unlock').classList.add('ok');el.querySelector('h4').textContent='PRO UNLOCKED ✓';st.textContent='Every level is open. Have fun!';el.querySelector('.unote').textContent=''},
+         slow(){done=true;clearInterval(tm);st.textContent='Payment received! Pro can take a minute to switch on.';el.querySelector('.unote').textContent='Reload the page in a minute — your payment is safe.'}};
+}
 window.rxPaid=function(){
-  hideCheckout();$('payBody').innerHTML='<p class="paymsg">Payment received — unlocking Pro…</p>';SFX.play('fanfare');
+  hideCheckout();unlocking=true;const bar=unlockBar($('payBody'));SFX.play('fanfare');
   let n=0;clearInterval(payPoll);
-  payPoll=setInterval(async()=>{n++;if(n%2===1)await syncPro();await loadProfile();if(isPro()||n>30){clearInterval(payPoll);if(isPro())renderPay();else $('payBody').innerHTML='<p class="paymsg">Payment received! Pro can take a minute to switch on — reload the page in a moment.</p>'}},2000);
+  payPoll=setInterval(async()=>{n++;if(n%2===1)await syncPro();await loadProfile();if(isPro()||n>30){clearInterval(payPoll);unlocking=false;
+    if(isPro()){bar.ok();SFX.play('best');setTimeout(()=>{$('payBody').insertAdjacentHTML('beforeend','<button class="big" id="bPayGo" style="width:100%;margin-top:14px">Keep playing</button>')},700)}else bar.slow()}},2000);
 };
 function supportLink(){const body=`\n\n---\nAccount: ${user?user.email:'guest'}\nPro: ${isPro()?'yes':'no'}\nDevice: ${navigator.userAgent}`;
   const href='mailto:nsjot29@gmail.com?subject='+encodeURIComponent('RxSimulator support')+'&body='+encodeURIComponent('Hi, I need help with:'+body);
