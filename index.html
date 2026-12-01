@@ -538,7 +538,7 @@ $('packs').innerHTML=[66,102,138,174].map((y,r)=>Array.from({length:11},(_,i)=>`
 
 /* ---------- Pro paywall (Whop embedded checkout) ---------- */
 const FREE_N=CFG.freePatients||5,PLANS=CFG.whopPlans||[];
-let payPending=false,payCtx='menu',payPlan=null,payPoll=null,paidReturn=false;
+let syncTried=false,payPending=false,payCtx='menu',payPlan=null,payPoll=null,paidReturn=false;
 function isPro(){return!!(profile&&(profile.is_pro||profile.is_admin))}
 function needProfile(){return!!(sb&&user&&!profileLoaded)}
 function locked(lv,i){return!isPro()&&(lv>0||i>=FREE_N)}
@@ -548,6 +548,7 @@ function showPaywall(ctx){
   document.querySelector('.perkline').textContent=`✓ ${LEVELS.length} levels · ${LEVELS.reduce((a,l)=>a+l.c.length,0)} patients · compounding lab · new cases added regularly`;
   $('perkLv').textContent=`Every level — ${LEVELS.length} levels, ${LEVELS.reduce((a,l)=>a+l.c.length,0)} patients`;
   $('oPay').classList.add('on');renderPay();
+  if(user&&!isPro()&&!syncTried){syncTried=true;syncPro().then(ok=>{if(ok)loadProfile()})}
 }
 function closePay(){$('oPay').classList.remove('on');payPending=false;clearInterval(payPoll);if(payCtx==='limit'||payCtx==='level')toMenu()}
 async function renderPay(){
@@ -583,10 +584,11 @@ function showCheckout(plan){
 }
 function ckFail(){const m=$('whopMount');if(m)m.innerHTML=`<p class="paymsg">Couldn’t load the payment form here.</p><a class="big" style="display:block;text-align:center;text-decoration:none;padding:14px" href="https://whop.com/checkout/${esc(payPlan||'')}" target="_blank" rel="noopener">Pay securely on Whop</a>`}
 function hideCheckout(){$('oPay').classList.remove('ck');$('whopWrap').hidden=true;$('payFoot').hidden=true;try{whopCk&&whopCk.destroy&&whopCk.destroy()}catch(e){}whopCk=null;whopFor=''}
+async function syncPro(){if(!sb||!user)return false;try{const{data}=await sb.functions.invoke('whop-sync',{body:{}});return!!(data&&data.pro)}catch(e){return false}}
 window.rxPaid=function(){
   hideCheckout();$('payBody').innerHTML='<p class="paymsg">Payment received — unlocking Pro…</p>';SFX.play('fanfare');
   let n=0;clearInterval(payPoll);
-  payPoll=setInterval(async()=>{n++;await loadProfile();if(isPro()||n>30){clearInterval(payPoll);if(isPro())renderPay();else $('payBody').innerHTML='<p class="paymsg">Payment received! Pro can take a minute to switch on — reload the page in a moment.</p>'}},2000);
+  payPoll=setInterval(async()=>{n++;if(n%2===1)await syncPro();await loadProfile();if(isPro()||n>30){clearInterval(payPoll);if(isPro())renderPay();else $('payBody').innerHTML='<p class="paymsg">Payment received! Pro can take a minute to switch on — reload the page in a moment.</p>'}},2000);
 };
 function supportLink(){const body=`\n\n---\nAccount: ${user?user.email:'guest'}\nPro: ${isPro()?'yes':'no'}\nDevice: ${navigator.userAgent}`;
   const href='mailto:nsjot29@gmail.com?subject='+encodeURIComponent('RxSimulator support')+'&body='+encodeURIComponent('Hi, I need help with:'+body);

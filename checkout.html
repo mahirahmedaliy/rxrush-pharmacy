@@ -99,6 +99,7 @@ main{max-width:560px;margin:0 auto;padding:14px 14px 60px}
     let n = 0;
     const t = setInterval(async () => {
       n++;
+      if (n % 2 === 1) { try { await sb.functions.invoke('whop-sync', { body: {} }); } catch (e) {} }
       const { data } = await sb.from('profiles').select('is_pro').eq('id', user.id).maybeSingle();
       if ((data && data.is_pro) || n > 30) {
         clearInterval(t);
