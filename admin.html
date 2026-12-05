@@ -159,7 +159,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CFG=window.RX_CONFIG||{};
 const sb=window.supabase&&CFG.url?window.supabase.createClient(CFG.url,CFG.anonKey):null;
-const LV=['First Shift','Know Your Patient','Prescriptions 101','Syrups & Sums','Interactions','Pregnancy & Breastfeeding','Injections','Mental Health','Script Check','Head Pharmacist','Compounding Lab'];
+const LV=['First Shift','Know Your Patient','Prescriptions 101','Syrups & Sums','Interactions','Pregnancy & Breastfeeding','Injections','Mental Health','Script Check','Head Pharmacist','Compounding Lab','Counter Stories'];
 const GN={best:'Excellent',ok:'Acceptable',poor:'Not ideal',danger:'Unsafe'};
 let me=null,users=[],sortK='created_at',sortDir=-1,days=30,cur=null,caseRows=[];
 const fmtD=d=>d?new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—';
