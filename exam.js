@@ -13,7 +13,7 @@ function close(){stopT();el().classList.remove('on');if(true)A.renderMenu()}
 function stopT(){if(timer){clearInterval(timer);timer=null}}
 function left(){return X?X.limit-(Date.now()-X.t0)/1000:0}
 function errMsg(e){const m=(e&&e.message)||String(e||'');
-  if(m.includes('daily_limit'))return'daily';
+  if(m.includes('daily_limit')||m.includes('pro_required'))return'daily';
   if(m.includes('login_required'))return'login';
   if(m.includes('bad_name'))return'Name must be 2–20 characters.';
   if(m.includes('too_late'))return'Time ran out, so this attempt can’t go on the leaderboard.';
@@ -28,8 +28,8 @@ function intro(msg){
   <h2>Exam mode</h2>
   <div class="xcard">
     <ul class="xrules"><li>30 random questions from 10 topics</li><li>30 minutes — the clock keeps running</li><li>Interactions, calculations, law, antidotes, counseling and more</li><li>Full answer review at the end</li><li>Submit your score to the worldwide top 10</li></ul>
-    <p class="note" style="margin:0 0 12px">${pro?'Pro: unlimited exams.':'Free: 1 exam every 24 hours · Pro: unlimited.'}</p>
-    ${signed?`<button class="big go" style="width:100%" data-ex="start">Start exam</button>`:`<button class="big go" style="width:100%" data-ex="login">Sign in to start</button><p class="note" style="margin:8px 0 0">An account keeps your score and name on the leaderboard.</p>`}
+    <p class="note" style="margin:0 0 12px">${pro?'Pro: unlimited exams.':'🔒 Exam mode is for Pro members. Anyone can view the leaderboard.'}</p>
+    ${signed&&!pro?`<button class="big go" style="width:100%" data-ex="pro">🔒 Unlock with Pro</button>`:signed?`<button class="big go" style="width:100%" data-ex="start">Start exam</button>`:`<button class="big go" style="width:100%" data-ex="login">Sign in to start</button><p class="note" style="margin:8px 0 0">An account keeps your score and name on the leaderboard.</p>`}
     ${msg?`<p class="xmsg err">${msg}</p>`:''}
   </div>
   <button class="big alt" style="width:100%;background:var(--paper)" data-ex="board">🏆 See the top 10</button>`);
@@ -40,7 +40,7 @@ async function start(){
   show(`<div class="xtop"><button class="xback" data-ex="close">← Menu</button></div><div class="xcard" style="text-align:center"><p class="xq">Shuffling your questions…</p></div>`);
   const{data,error}=await A.sb.rpc('start_exam');
   if(error){const m=errMsg(error);
-    if(m==='daily')return show(`<div class="xtop"><button class="xback" data-ex="close">← Menu</button></div><h2>Come back tomorrow</h2><div class="xcard"><p class="xq" style="font-size:16px">Free accounts get 1 exam every 24 hours.</p><p>Go Pro for unlimited exams, all 12 levels and every new case.</p><button class="big go" style="width:100%" data-ex="pro">Go Pro</button></div><button class="big alt" style="width:100%;background:var(--paper)" data-ex="board">🏆 See the top 10</button>`);
+    if(m==='daily')return show(`<div class="xtop"><button class="xback" data-ex="close">← Menu</button></div><h2>Pro only</h2><div class="xcard"><p class="xq" style="font-size:16px">Exam mode is for Pro members.</p><p>Go Pro for unlimited exams, a spot on the worldwide leaderboard, all 12 levels and every new case.</p><button class="big go" style="width:100%" data-ex="pro">Go Pro</button></div><button class="big alt" style="width:100%;background:var(--paper)" data-ex="board">🏆 See the top 10</button>`);
     if(m==='login')return intro();
     return intro(m)}
   X={uid:A.user.id,sid:data.session,q:data.questions,a:Array(data.questions.length).fill(null),i:0,t0:Date.now(),limit:data.limit_sec||1800,done:false};
