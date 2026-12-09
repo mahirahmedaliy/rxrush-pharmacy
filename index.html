@@ -220,6 +220,51 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 @keyframes fl{to{transform:translateY(-26px);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:380px){.q{font-size:13px}.hud{font-size:10.5px}.big{font-size:14px}}
+
+.exrow{display:flex;gap:10px;margin:0 0 12px}
+.exb{flex:1;text-align:left;background:var(--gold);color:#1d2423;border-radius:16px;padding:12px 14px;box-shadow:0 5px 0 #a8801f;min-height:76px}
+.exb b{display:block;font:700 18px Silkscreen,monospace}.exb small{display:block;font-weight:600;font-size:12.5px;opacity:.85;margin-top:2px}
+.exb2{width:96px;background:var(--paper);color:var(--teal);border-radius:16px;box-shadow:0 5px 0 var(--deep);font:700 12px Silkscreen,monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.exb2 span{font-size:26px;line-height:1}
+.exam{position:absolute;inset:0;z-index:22;background:var(--teal);overflow-y:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom));display:none;color:#fff}
+.exam.on{display:block}
+.exam h2{font:700 24px/1.1 Silkscreen,monospace;margin:6px 0 8px}
+.exam .xtop{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.exam .xback{background:#ffffff1f;color:#fff;border-radius:10px;padding:8px 12px;font-weight:800;min-height:40px}
+.exam .xtimer{margin-left:auto;font:700 18px Silkscreen,monospace;background:#072d2c;border-radius:10px;padding:6px 10px}
+.exam .xtimer.low{color:var(--coral)}
+.xcard{background:var(--paper);color:var(--ink);border-radius:18px;padding:14px;box-shadow:0 5px 0 var(--deep);margin:0 0 12px}
+.xprog{height:8px;background:#ffffff26;border-radius:6px;overflow:hidden;margin:0 0 12px}.xprog i{display:block;height:100%;background:var(--gold);transition:width .25s}
+.xchip{display:inline-block;font:700 10px Silkscreen,monospace;background:var(--teal2);color:#fff;border-radius:6px;padding:3px 7px;margin:0 0 8px}
+.xq{font-weight:800;font-size:18px;line-height:1.3;margin:0 0 12px}
+.xopt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 12px;margin:0 0 8px;font-weight:700;font-size:15.5px;color:var(--ink);min-height:52px}
+.xopt i{font:700 13px Silkscreen,monospace;font-style:normal;width:28px;height:28px;flex:none;border-radius:8px;background:#efe7d6;display:flex;align-items:center;justify-content:center;color:var(--teal)}
+.xopt.sel{border-color:var(--teal2);background:#e3f4ef}.xopt.sel i{background:var(--teal2);color:#fff}
+.xopt.ok{border-color:#22a06b;background:#e6f6ee}.xopt.ok i{background:#22a06b;color:#fff}
+.xopt.bad{border-color:var(--coral);background:#fdebe9}.xopt.bad i{background:var(--coral);color:#fff}
+.xnav{display:flex;gap:8px}
+.xdots{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 0}.xdots button{width:26px;height:26px;border-radius:7px;background:#ffffff1f;color:#cfe9e3;font-size:11px;font-weight:800}
+.xdots button.a{background:var(--mint);color:#0b4442}.xdots button.c{outline:2px solid var(--gold)}
+.xscore{text-align:center}.xscore .big1{font:700 54px/1 Silkscreen,monospace;color:var(--teal);margin:6px 0}
+.xscore .pct{font:700 16px Silkscreen,monospace;color:var(--muted)}
+.xstats{display:flex;gap:8px;margin:12px 0 0}.xstats div{flex:1;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:12px;color:var(--muted)}.xstats b{display:block;font-size:17px;color:var(--ink)}
+.xtopics{margin:0;padding:0;list-style:none}.xtopics li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-weight:600;font-size:14px}.xtopics li b.lo{color:var(--coral)}.xtopics li b.hi{color:#22a06b}
+.xname{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;font:inherit;font-weight:700;font-size:16px;margin:6px 0 10px;background:#fff;color:var(--ink)}
+.xmsg{font-weight:700;margin:8px 0 0;min-height:18px}.xmsg.err{color:#c8372c}.xmsg.ok{color:#22a06b}
+.xtabs{display:flex;gap:6px;margin:0 0 10px}.xtabs button{flex:1;border-radius:10px;padding:9px;font-weight:800;background:#ffffff1f;color:#fff;min-height:40px}.xtabs button.on{background:var(--gold);color:#1d2423}
+.xb{margin:0;padding:0;list-style:none}
+.xb li{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.xb li:last-child{border:0}
+.xb .rk{width:38px;text-align:center;font:700 16px Silkscreen,monospace;color:var(--muted);flex:none}
+.xb .rk.m{font-size:24px}
+.xb .nm{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xb .sc{text-align:right;font-weight:800;color:var(--teal)}.xb .sc small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
+.xb li.me{background:#fff6d9;border-radius:10px}
+.xb li.top1 .nm{color:#b07d00}
+.xempty{text-align:center;color:var(--muted);padding:18px 0;font-weight:600}
+.xrev{border-top:1px dashed var(--line);padding:12px 0 4px}.xrev:first-child{border:0;padding-top:0}
+.xrev .why{background:#f3ece0;border-radius:10px;padding:8px 10px;font-size:14px;margin:4px 0 0}
+.xrules{margin:8px 0 12px;padding:0;list-style:none}.xrules li{padding:5px 0 5px 26px;position:relative;font-weight:600}.xrules li:before{content:'✓';position:absolute;left:4px;color:var(--teal2);font-weight:900}
 </style>
 </head>
 <body>
@@ -329,7 +374,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <h2>Unlock RxSimulator Pro</h2>
     <p id="payWhy">You’ve finished your free patients. Keep going with full access:</p>
     <p class="perkline">✓ 11 levels · 220 patients · compounding lab · new cases added regularly</p>
-    <ul class="perks"><li id="perkLv">Every level and patient</li><li>Emergencies, psychiatry, pregnancy &amp; dangerous prescriptions</li><li>The compounding lab</li><li>New cases added regularly</li><li>Progress saved across all your devices</li></ul>
+    <ul class="perks"><li id="perkLv">Every level and patient</li><li>Emergencies, psychiatry, pregnancy &amp; dangerous prescriptions</li><li>The compounding lab</li><li>Unlimited exam mode &amp; leaderboard attempts</li><li>New cases added regularly</li><li>Progress saved across all your devices</li></ul>
     <div id="payBody"></div>
     <div id="payFoot" hidden><p class="note" style="text-align:center">Secure payment by Whop · cancel anytime · <a id="payAlt" target="_blank" rel="noopener">trouble? pay on Whop’s page</a></p></div>
     <div id="whopWrap" hidden></div>
@@ -357,9 +402,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <p class="sub">Pick a level. 20 patients each — difficulty climbs from simple OTC advice to emergencies and dangerous prescriptions.</p>
     <div class="acct" id="acct"></div>
     <button class="cont" id="bCont" hidden></button>
+    <div class="exrow"><button class="exb" data-ex="intro"><b>EXAM MODE</b><small>30 questions · 30 min · ranked worldwide</small></button><button class="exb2" data-ex="board"><span>🏆</span>TOP 10</button></div>
     <div class="lv" id="lvGrid"></div>
     <p class="disc">Educational game, not medical advice. Real practice follows local guidelines, product labels and a pharmacist’s judgement.</p>
   </div>
+  <div class="exam" id="exam"></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -1004,8 +1051,10 @@ $('search').addEventListener('input',()=>{renderShelf();$('detail').classList.re
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 {const q=new URLSearchParams(location.search);if(q.has('paid')){history.replaceState(null,'',location.pathname);paidReturn=true}else if(q.has('pro')){history.replaceState(null,'',location.pathname);setTimeout(()=>showPaywall('menu'),300)}}
 renderMenu();
+window.RxApp={get user(){return user},get profile(){return profile},get sb(){return sb},$,esc,openAuth,showPaywall,isPro,renderMenu,renderAcct};
 }
 </script>
+<script src="exam.js"></script>
 <script async src="https://cdn.whop.com/elements/amber/elements.js" data-whop-elements></script>
 </body>
 </html>
