@@ -276,6 +276,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #oPay.ck .unl,#oPay.ck .lvchips,#oPay.ck .youscore{display:none}
 .tip{position:absolute;left:12px;right:12px;top:58px;z-index:19;background:var(--gold);color:#1d2423;border-radius:14px;padding:12px 14px;font-weight:800;box-shadow:0 5px 0 #a8801f;display:none}
 .tip.on{display:block}.tip small{display:block;font-weight:600;margin-top:2px}
+.legal{text-align:center;font-size:12.5px;margin:6px 0 0;color:#cfe9e3}.legal a,.legal button{color:#cfe9e3;font-weight:700;text-decoration:underline;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.alegal{font-size:12.5px;color:var(--muted);text-align:center;margin:8px 0 0}.alegal a{color:var(--teal2);font-weight:700}
+.renew{font-size:12.5px;color:var(--muted);text-align:center;margin:8px 0 0}.renew a{color:var(--teal2)}
 </style>
 </head>
 <body>
@@ -392,6 +395,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div id="payBody"></div>
     <div id="payFoot" hidden><p class="note" style="text-align:center">Secure payment by Whop · cancel anytime · <a id="payAlt" target="_blank" rel="noopener">trouble? pay on Whop’s page</a></p></div>
     <div id="whopWrap" hidden></div>
+    <p class="renew" id="payRenew">Plans renew automatically until you cancel. Cancel anytime. <a href="legal.html#refunds" target="_blank">Subscription &amp; refund terms</a> · <a href="legal.html#terms" target="_blank">Terms</a></p>
     <a class="payhelp" id="helpPay" href="mailto:nsjot29@gmail.com">Problem? Email support</a>
   </div></div>
   <div class="overlay" id="oAuth"><div class="card">
@@ -405,6 +409,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
       <input class="field" id="aPass2" type="password" placeholder="Confirm password" autocomplete="new-password" minlength="6" hidden>
       <p class="amsg" id="aMsg" role="status"></p>
       <button class="big" id="aGo" type="submit" style="width:100%;margin-top:8px">Sign in</button>
+      <p class="alegal" id="aLegal" hidden>By creating an account you agree to the <a href="legal.html#terms" target="_blank">Terms</a> and <a href="legal.html#privacy" target="_blank">Privacy Policy</a> and confirm you’re 13 or older.</p>
     </form>
     <p style="margin:12px 0 0;text-align:center"><span id="aSwitchTxt">New here?</span> <button class="linkbtn" id="aSwitch" type="button">Create an account</button></p>
     <p style="margin:0;text-align:center"><button class="linkbtn" id="aForgot" type="button">Forgot password?</button></p>
@@ -419,6 +424,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <div class="exrow"><button class="exb" data-ex="intro"><b>EXAM MODE</b><small>30 questions · 30 min · ranked worldwide · PRO</small></button><button class="exb2" data-ex="board"><span>🏆</span>TOP 10</button></div>
     <div class="lv" id="lvGrid"></div>
     <p class="disc">Educational game, not medical advice. Real practice follows local guidelines, product labels and a pharmacist’s judgement.</p>
+    <p class="legal"><a href="legal.html#terms">Terms</a> · <a href="legal.html#privacy">Privacy</a> · <a href="legal.html#disclaimer">Disclaimer</a> · <a href="legal.html#refunds">Refunds</a> · <a href="mailto:nsjot29@gmail.com">Contact</a><span id="delWrap" hidden> · <button id="bDelAcct">Delete account</button></span></p>
   </div>
   <div class="exam" id="exam"></div>
   <div class="tip" id="tip" onclick="this.classList.remove('on')">👋 Welcome, pharmacist! Your first patient is here.<small>Ask at least 2 questions, then open the Shelf to pick a medicine. Tap to close.</small></div>
@@ -557,7 +563,16 @@ async function pullCloud(){
 }
 function logResult(r){if(sb&&user)sb.from('case_results').insert({user_id:user.id,level:L+1,case_name:cur.n,grade:r.g,points:r.pts}).then(()=>{})}
 function setSync(s){syncState=s;renderAcct()}
+async function deleteAccount(){
+  if(!sb||!user)return;
+  if(!confirm('Delete your RxSimulator account and all your progress? This cannot be undone.'+(isPro()?'\n\nImportant: this does NOT cancel your Pro subscription. Cancel it in your Whop account first, or email nsjot29@gmail.com.':'')))return;
+  const{error}=await sb.rpc('delete_my_account');
+  if(error){alert('Could not delete your account. Please email nsjot29@gmail.com and we will do it for you.');return}
+  try{localStorage.clear()}catch(e){}
+  await sb.auth.signOut();location.reload();
+}
 function renderAcct(){
+  {const dw=$('delWrap');if(dw)dw.hidden=!user;}
   const a=$('acct');
   if(!sb){a.innerHTML='<span>Guest mode — progress is saved on this device.</span>';return}
   const nm=profile&&profile.display_name;
@@ -583,7 +598,7 @@ function openAuth(m){
   $('aName').hidden=!showName;$('aName').required=showName;if(m==='name')$('aName').value=(profile&&profile.display_name)||'';
   $('aEmail').hidden=m==='reset'||m==='name';$('aEmail').required=m==='in'||m==='up';$('aPass').autocomplete=m==='in'?'current-password':'new-password';
   $('aPass').hidden=!showPass;$('aPass').required=showPass;
-  $('aPass2').hidden=m==='in'||m==='name';$('aPass2').required=m==='up'||m==='reset';$('aPass2').value='';
+  $('aLegal').hidden=m!=='up';  $('aPass2').hidden=m==='in'||m==='name';$('aPass2').required=m==='up'||m==='reset';$('aPass2').value='';
   $('aMsg').textContent='';$('aMsg').className='amsg';$('oAuth').classList.add('on');
 }
 function amsg(t,cls){$('aMsg').textContent=t;$('aMsg').className='amsg '+(cls||'')}
@@ -1058,6 +1073,7 @@ document.addEventListener('click',e=>{
     case'bNextLv':$('oRes').classList.remove('on');startLevel(L+1);break;
     case'bToMenu':toMenu();break;
     case'bSfx':SFX.toggle();sfxBtn();break;
+    case'bDelAcct':deleteAccount();break;
     case'bCont':case'bResume':resumeLevel();break;
     case'bRestart':$('oRes').classList.remove('on');startLevel(+t.dataset.i);break;
     case'bAuth':openAuth('in');break;
