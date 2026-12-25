@@ -265,6 +265,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .xrev{border-top:1px dashed var(--line);padding:12px 0 4px}.xrev:first-child{border:0;padding-top:0}
 .xrev .why{background:#f3ece0;border-radius:10px;padding:8px 10px;font-size:14px;margin:4px 0 0}
 .xrules{margin:8px 0 12px;padding:0;list-style:none}.xrules li{padding:5px 0 5px 26px;position:relative;font-weight:600}.xrules li:before{content:'✓';position:absolute;left:4px;color:var(--teal2);font-weight:900}
+.unl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}
+.unl div{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.unl b{display:block;font:700 30px/1 Silkscreen,monospace;color:var(--teal)}.unl b.ic{font-size:28px}
+.unl span{display:block;font-weight:800;font-size:13px;margin-top:4px;color:var(--ink)}
+.lvchips{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.lvchips i{font-style:normal;font-size:11.5px;font-weight:700;background:#efe7d6;color:var(--teal);border-radius:8px;padding:4px 7px}
+.lvchips i.lk{background:#e7e1d3;color:var(--muted)}
+.youscore{background:#fff6d9;border-radius:12px;padding:8px 10px;font-weight:700;font-size:14px;margin:0 0 10px}
+.perks.mini li{padding:3px 0 3px 24px;font-size:14px}
+#oPay.ck .unl,#oPay.ck .lvchips,#oPay.ck .youscore{display:none}
+.tip{position:absolute;left:12px;right:12px;top:58px;z-index:19;background:var(--gold);color:#1d2423;border-radius:14px;padding:12px 14px;font-weight:800;box-shadow:0 5px 0 #a8801f;display:none}
+.tip.on{display:block}.tip small{display:block;font-weight:600;margin-top:2px}
 </style>
 </head>
 <body>
@@ -374,7 +385,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <h2>Unlock RxSimulator Pro</h2>
     <p id="payWhy">You’ve finished your free patients. Keep going with full access:</p>
     <p class="perkline">✓ 11 levels · 220 patients · compounding lab · new cases added regularly</p>
-    <ul class="perks"><li id="perkLv">Every level and patient</li><li>Emergencies, psychiatry, pregnancy &amp; dangerous prescriptions</li><li>The compounding lab</li><li>Exam mode &amp; the worldwide leaderboard</li><li>New cases added regularly</li><li>Progress saved across all your devices</li></ul>
+    <div id="youScore"></div>
+    <div class="unl" id="unlGrid"></div>
+    <div class="lvchips" id="lvChips"></div>
+    <ul class="perks mini"><li id="perkLv" hidden></li><li>Emergencies, psychiatry, pregnancy, kids' doses &amp; dangerous prescriptions</li><li>New cases added regularly</li><li>Progress saved across all your devices</li></ul>
     <div id="payBody"></div>
     <div id="payFoot" hidden><p class="note" style="text-align:center">Secure payment by Whop · cancel anytime · <a id="payAlt" target="_blank" rel="noopener">trouble? pay on Whop’s page</a></p></div>
     <div id="whopWrap" hidden></div>
@@ -407,6 +421,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
     <p class="disc">Educational game, not medical advice. Real practice follows local guidelines, product labels and a pharmacist’s judgement.</p>
   </div>
   <div class="exam" id="exam"></div>
+  <div class="tip" id="tip" onclick="this.classList.remove('on')">👋 Welcome, pharmacist! Your first patient is here.<small>Ask at least 2 questions, then open the Shelf to pick a medicine. Tap to close.</small></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -585,7 +600,7 @@ $('aForm').addEventListener('submit',async e=>{
       let ok=!!data.session;
       if(!ok){const r=await sb.auth.signInWithPassword({email,password});ok=!r.error}
       if(!ok)throw new Error('Account created, but sign-in is waiting on email confirmation. Please try signing in again shortly.');
-      amsg('Account created — your progress is now saved to it.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),900)}
+      amsg('Account created — let’s meet your first patient!','okm');setTimeout(()=>{$('oAuth').classList.remove('on');if(!payPending)goFirstPatient()},900)}
     else{const{error}=await sb.auth.updateUser({password});if(error)throw error;amsg('Password updated.','okm');setTimeout(()=>$('oAuth').classList.remove('on'),700)}
   }catch(err){amsg(err.message||'Something went wrong.','err')}
   $('aGo').disabled=false;
@@ -608,6 +623,11 @@ function showPaywall(ctx){
   $('payWhy').textContent=ctx==='limit'?`You’ve finished your ${FREE_N} free patients. Keep going with full access:`:ctx==='level'?'This level is part of RxSimulator Pro:':'Get full access to RxSimulator:';
   document.querySelector('.perkline').textContent=`✓ ${LEVELS.length} levels · ${LEVELS.reduce((a,l)=>a+l.c.length,0)} patients · compounding lab · new cases added regularly`;
   $('perkLv').textContent=`Every level — ${LEVELS.length} levels, ${LEVELS.reduce((a,l)=>a+l.c.length,0)} patients`;
+  {const NP=LEVELS.reduce((a,l)=>a+l.c.length,0);
+   $('unlGrid').innerHTML=`<div><b>${LEVELS.length}</b><span>levels</span></div><div><b>${NP}</b><span>patients</span></div><div><b class="ic">🧪</b><span>Compounding lab</span></div><div><b class="ic">🏆</b><span>Exam + world top 10</span></div>`;
+   $('lvChips').innerHTML=LEVELS.map((l,i)=>`<i class="${i>0?'lk':''}">${i>0?'🔒 ':''}L${i+1} ${esc(l.t)}</i>`).join('');
+   const pts=(results||[]).reduce((a,r)=>a+(r.pts||0),0),n=(results||[]).length;
+   $('youScore').innerHTML=ctx==='limit'&&n?`<p class="youscore">You scored ${pts} / ${n*100} on your free patients. ${NP-n} more patients are waiting.</p>`:'';}
   $('oPay').classList.add('on');renderPay();
   if(user&&!isPro()&&!syncTried){syncTried=true;syncPro().then(ok=>{if(ok)loadProfile()})}
 }
@@ -987,6 +1007,13 @@ function endLevel(){
   $('oRes').classList.add('on');
 }
 function closeAll(){['oLook','oRx','oShelf','oLab','oDir'].forEach(i=>$(i).classList.remove('on'));$('scene').classList.remove('zoom');$('detail').classList.remove('on')}
+function goFirstPatient(){
+  const run=save.run;
+  if(run&&run.idx>0&&run.idx<(run.order||[]).length){resumeLevel();return}
+  startLevel(0);
+  setTimeout(()=>{if($('oRes').classList.contains('on')&&L===0){$('oRes').classList.remove('on');nextCustomer();
+    const t=$('tip');t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),9000)}},120);
+}
 function toMenu(){closeAll();clearInterval(soundT);$('oRes').classList.remove('on');renderMenu();$('menu').classList.add('on')}
 
 /* ---------- events ---------- */
